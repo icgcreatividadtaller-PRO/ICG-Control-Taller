@@ -1681,6 +1681,18 @@ function migrarNombresDeEstado(){
   let cambiado = false;
   asegurarTiposOP();
   items.forEach(it=>{
+    // OP y proyecto archivan juntos: si quedaron desincronizados, se arregla
+    const _op = it.ordenProduccion;
+    if(_op && Array.isArray(_op.procesos) && opTieneContenido(_op)){
+      if(_op.archivada && !it.archivado){
+        if(faltantesCierre(it, progresoDeOP(_op)).length===0){ it.archivado = true; }
+        else { _op.archivada = false; _op.fechaArchivada = null; }   // no estaba realmente cerrada: vuelve a estar viva
+        cambiado = true;
+      } else if(it.archivado && !_op.archivada){
+        _op.archivada = true; if(!_op.fechaArchivada) _op.fechaArchivada = it.fechaFacturaEnviada || it.fechaPagoContado || todayStr();
+        cambiado = true;
+      }
+    }
     if(it.categoria && !CATEGORIAS_BASE.includes(it.categoria) && CATEGORIAS_MIGRACION[it.categoria]){
       it.categoriaAnterior = it.categoria;
       it.categoria = CATEGORIAS_MIGRACION[it.categoria];
@@ -2193,7 +2205,6 @@ function opTogglePausa(){
   renderOpEstadoBotones(it);
 }
 let opPendienteCierre = null;
-let opCierreArchiva = false;   // true cuando CERRAR ESTA OP está esperando la fecha de entrega para entregar y archivar
 function opIrAFechaEntrega(estadoTarget){
   opPendienteCierre = estadoTarget;
   const f = document.getElementById('op-fecha-entrega');
@@ -2208,27 +2219,27 @@ async function opFechaEntregaCambio(v){
   if(!it || !v) return;
   const f = document.getElementById('op-fecha-entrega');
   if(opPendienteCierre){
+    // vino de un botón que ya había elegido el estado destino (p.ej. Entregado, pendiente de pago)
     const destino = opPendienteCierre; opPendienteCierre = null; f.style.outline = '';
     await cambiarEstadoConFecha(it, destino, v);
     saveItems(); renderOpEstadoBotones(it); refreshArchivarOPDisabled(); render();
-    if(opCierreArchiva){
-      opCierreArchiva = false;
-      archivarOP();
-      showToast('OP cerrada. Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
-    } else {
-      showToast('Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
-    }
+    showToast('Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
   } else if(CERRADOS.includes(it.estado)){
+    // ya estaba entregado: solo se corrige la fecha
     it.fechaCerrado = v;
     if(it.fechaAprobado && it.fechaAprobado > v) it.fechaAprobado = v;
     saveItems(); render();
-    showToast('Fecha de entrega: ' + fmtDate(v) + '. ' + textoSemana(v));
+    showToast('Fecha de entrega actualizada: ' + fmtDate(v) + '. ' + textoSemana(v));
+  } else {
+    // llenar la FECHA DE ENTREGA en la OP = el proyecto pasa a ENTREGADO
+    await cambiarEstadoConFecha(it, 'Entregado', v);
+    saveItems(); renderOpEstadoBotones(it); refreshArchivarOPDisabled(); render();
+    showToast('Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
   }
 }
 async function opAvanzarEstado(estadoTarget){
   const it = items.find(i=>i.id===opItemId);
   if(!it) return;
-  opCierreArchiva = false;
   if(CERRADOS.includes(estadoTarget) && !CERRADOS.includes(it.estado)){ opIrAFechaEntrega(estadoTarget); return; }
   if(CERRADOS.includes(estadoTarget) && CERRADOS.includes(it.estado)){   // ya está entregado: lleva a la fecha para corregirla si hace falta
     const f = document.getElementById('op-fecha-entrega');
@@ -2242,40 +2253,35 @@ async function opAvanzarEstado(estadoTarget){
   refreshArchivarOPDisabled();
   render();
 }
-// CERRAR ESTA OP: valida procesos al 100%, entrega el proyecto (pidiendo la fecha de entrega) y archiva la OP.
-async function opCerrarOP(saltarConfirmacion){
+// Qué falta para poder cerrar una OP (y archivar su proyecto). Orden real: procesos -> entrega -> factura enviada -> CERRAR.
+function faltantesCierre(it, prog){
+  const f = [];
+  if(prog && !prog.completo) f.push('Procesos sin completar (' + prog.completados + ' de ' + prog.total + ').');
+  if(!CERRADOS.includes(it.estado) || !it.fechaCerrado) f.push('Falta la ENTREGA: llena la FECHA DE ENTREGA en la OP.');
+  if(it.tipoCliente==='counter'){
+    if(!it.pagoContado) f.push('Falta marcar PAGADO en Editar proyecto.');
+  } else {
+    if(!it.facturado) f.push('Falta marcar FACTURADO en Editar proyecto.');
+    else if(!it.facturaEnviada) f.push('Falta marcar FACTURA ENVIADA (con su fecha) en Editar proyecto.');
+  }
+  return f;
+}
+function progresoDeOP(op){ const p = opProgress(op); return {total:p.total, completados:p.completados, completo: p.total===0 || p.completados===p.total}; }
+// CERRAR ESTA OP: valida todo, guarda lo que esté en pantalla y archiva la OP y el proyecto juntos.
+async function opCerrarOP(){
   const it = items.find(i=>i.id===opItemId);
   if(!it || !it.ordenProduccion) return;
-  const progreso = opProgresoLive();
-  if(!progreso.completo){
-    showAlert(`Faltan procesos por completar (${progreso.completados} de ${progreso.total}). No puedes cerrar la OP hasta que estén al 100%.`);
+  const faltan = faltantesCierre(it, opProgresoLive());
+  if(faltan.length){
+    showAlert('No se puede cerrar esta OP todavía. Falta:\n\n• ' + faltan.join('\n• '));
     return;
   }
-  const yaEntregado = CERRADOS.includes(it.estado);
-  if(!saltarConfirmacion){
-    const msg = yaEntregado
-      ? `Vas a cerrar la OP de "${it.cliente}". Pasará a la pestaña "Archivadas". ¿Confirmas?`
-      : `Vas a cerrar la OP de "${it.cliente}": el proyecto se marcará como ENTREGADO (te pido la fecha de entrega) y la OP pasará a "Archivadas". ¿Confirmas?`;
-    if(!(await showConfirm(msg))) return;
-  }
-  if(yaEntregado){ archivarOP(); return; }
-  opCierreArchiva = true;
-  opIrAFechaEntrega('Entregado');
+  if(!(await showConfirm(`Vas a cerrar la OP de "${it.cliente}". La OP y el proyecto pasarán juntos a "Archivadas". ¿Confirmas?`))) return;
+  const id = it.id;
+  saveOrdenProduccion();   // guarda lo que haya en pantalla (procesos marcados, etc.) y cierra la ventana
+  archivarOP(id);
 }
-async function archivarOPConValidacion(){
-  const it = items.find(i=>i.id===opItemId);
-  if(!it || !it.ordenProduccion) return;
-  const progreso = opProgresoLive();
-  if(!progreso.completo){
-    showAlert(`Faltan procesos por completar (${progreso.completados} de ${progreso.total}). No puedes archivar la orden hasta que esten al 100%.`);
-    return;
-  }
-  if(!CERRADOS.includes(it.estado)){
-    if(await showConfirm(`Esta OP está completa pero el proyecto "${it.cliente}" no está entregado. ¿Marcarlo como entregado ahora? (Si cancelas, podrás archivar sin entregar.)`)){ await opCerrarOP(true); return; }
-  }
-  if(!(await showConfirm(`Vas a archivar la OP de "${it.cliente}". Pasara a la pestana "Archivadas" para limpiar la lista de Completadas. ¿Confirmas?`))) return;
-  archivarOP();
-}
+async function archivarOPConValidacion(){ return opCerrarOP(); }
 function snapshotProcesos(){
   const nombres = opTipoActual ? procesosDeTipo(opTipoActual) : allProcesos();
   return nombres.map(nombre=>{
@@ -2334,7 +2340,7 @@ function siguienteNumeroOP(){
   return max + 1;
 }
 function openOrdenProduccion(id){
-  opCierreArchiva = false; opPendienteCierre = null;
+  opPendienteCierre = null;
   opItemId = id || editingId;
   if(!opItemId) return;
   const it = items.find(i=>i.id===opItemId);
@@ -2491,21 +2497,27 @@ function agregarAListaTipoDesdeGestion(){
 function cerrarGestionLista(){
   document.getElementById('overlay-op-gestionar-lista').classList.remove('open');
 }
-function archivarOP(){
-  const it = items.find(i=>i.id===opItemId);
+function archivarOP(id){
+  const it = items.find(i=>i.id===(id||opItemId));
   if(!it || !it.ordenProduccion) return;
+  const hoy = todayStr();
+  // fecha de cierre: la de envío de la factura (corporativo) o la de pago (counter)
+  const fechaCierre = (it.tipoCliente==='counter' ? it.fechaPagoContado : it.fechaFacturaEnviada) || hoy;
   it.ordenProduccion.archivada = true;
-  it.ordenProduccion.fechaArchivada = todayStr();
-  if(!it.ordenProduccion.fechaCompletada) it.ordenProduccion.fechaCompletada = todayStr();
+  it.ordenProduccion.fechaArchivada = fechaCierre;
+  if(!it.ordenProduccion.fechaCompletada) it.ordenProduccion.fechaCompletada = fechaCierre;
+  it.archivado = true;
   saveItems();
   closeOrdenProduccion();
   render();
+  showToast('OP cerrada. El proyecto también pasó a Archivadas.');
 }
 function desarchivarOP(){
   const it = items.find(i=>i.id===opItemId);
   if(!it || !it.ordenProduccion) return;
   it.ordenProduccion.archivada = false;
   it.ordenProduccion.fechaArchivada = null;
+  it.archivado = false;
   saveItems();
   closeOrdenProduccion();
   render();
@@ -2918,8 +2930,20 @@ function archivarProyecto(id, ev){
   if(ev) ev.stopPropagation();
   const it = items.find(i=>i.id===id);
   if(!it) return;
-  const motivo = motivoNoArchivable(it);
-  if(motivo){ showAlert('No se puede archivar este proyecto todavía.\n\n'+motivo+'\n\nMárcalo en Editar proyecto, guarda, y vuelve a archivar.'); return; }
+  const conOP = !!(it.ordenProduccion && opTieneContenido(it.ordenProduccion));
+  if(conOP){
+    // con OP, la OP tiene la última palabra: se exige lo mismo que para cerrarla
+    const faltan = faltantesCierre(it, progresoDeOP(it.ordenProduccion));
+    if(faltan.length){ showAlert('No se puede archivar este proyecto todavía.\n\nFalta:\n\n• ' + faltan.join('\n• ')); return; }
+    const hoy = todayStr();
+    const fechaCierre = (it.tipoCliente==='counter' ? it.fechaPagoContado : it.fechaFacturaEnviada) || hoy;
+    it.ordenProduccion.archivada = true;
+    it.ordenProduccion.fechaArchivada = fechaCierre;
+    if(!it.ordenProduccion.fechaCompletada) it.ordenProduccion.fechaCompletada = fechaCierre;
+  } else {
+    const motivo = motivoNoArchivable(it);
+    if(motivo){ showAlert('No se puede archivar este proyecto todavía.\n\n'+motivo+'\n\nMárcalo en Editar proyecto, guarda, y vuelve a archivar.'); return; }
+  }
   it.archivado = true;
   saveItems();
   if(editingId===id) closeModal();
@@ -2930,6 +2954,7 @@ function desarchivarProyecto(id, ev){
   const it = items.find(i=>i.id===id);
   if(!it) return;
   it.archivado = false;
+  if(it.ordenProduccion && it.ordenProduccion.archivada){ it.ordenProduccion.archivada = false; it.ordenProduccion.fechaArchivada = null; }
   saveItems();
   if(editingId===id) closeModal();
   render();

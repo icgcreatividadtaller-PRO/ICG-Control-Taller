@@ -242,6 +242,11 @@
   .btn-op-estado:hover{filter:brightness(1.07);}
   .btn-op-listo{background:linear-gradient(180deg,#FFE766 0%,#FDC901 55%,#EDB800 100%); color:#000080; border-color:#B58E00; box-shadow:0 5px 0 #9A7700, 0 9px 14px rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.65), inset 0 -2px 0 rgba(0,0,0,.08);}
   .btn-op-entregado{background:linear-gradient(180deg,#3535C0 0%,#000080 60%,#00006A 100%); color:#fff; border-color:#00003A; box-shadow:0 5px 0 #00002B, 0 9px 14px rgba(0,0,0,.32), inset 0 2px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.2);}
+  .btn-op-pausa{background:linear-gradient(180deg,#F4F4F8 0%,#D9DAE4 60%,#C9CAD8 100%); color:#3A3B55; border-color:#9A9BB0; box-shadow:0 5px 0 #7E7F96, 0 9px 14px rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.8), inset 0 -2px 0 rgba(0,0,0,.06);}
+  .btn-op-pausa:active, .btn-op-pausa.pulsando{box-shadow:0 1px 0 #7E7F96, 0 3px 5px rgba(0,0,0,.22), inset 0 3px 6px rgba(0,0,0,.2);}
+  .btn-op-pausa:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+  .btn-op-ancho{width:100%; flex:none;}
+  @media (min-width:821px){ .op-cerrar-pequeno{display:none;} }
   .btn-op-estado:active, .btn-op-estado.pulsando{transform:translateY(4px);}
   .btn-op-listo:active, .btn-op-listo.pulsando{box-shadow:0 1px 0 #9A7700, 0 3px 5px rgba(0,0,0,.25), inset 0 3px 6px rgba(0,0,0,.25);}
   .btn-op-entregado:active, .btn-op-entregado.pulsando{box-shadow:0 1px 0 #00002B, 0 3px 5px rgba(0,0,0,.3), inset 0 3px 6px rgba(0,0,0,.4);}
@@ -382,6 +387,8 @@
   .pron-pot-item.seg{border-color:rgba(218,15,72,.6); background:rgba(218,15,72,.08);}
   .pron-pot-item small{font-size:14px; font-weight:700; color:#B4BDEB;} .pron-pot-item.seg small{color:#FF8FAE;}
   .pron-trend-stats{display:flex; flex-wrap:wrap; gap:6px 22px; margin-top:12px; font-size:16px; color:#C3CBF2; font-weight:600; line-height:1.5;} .pron-trend-stats b{color:#fff;}
+  .pron-wk .val .vshort{display:none;}
+  .pron-leg-movil{display:none;}
   .pron-wk-area{position:relative; height:190px; margin-top:26px;}
   .pron-wk-lines{position:absolute; left:0; right:0; top:0; bottom:24px; pointer-events:none;}
   .pron-wk-row{position:absolute; left:0; right:0; top:0; bottom:0; display:flex; gap:10px; align-items:stretch;}
@@ -540,6 +547,29 @@
     .archive-row{flex-wrap:wrap; gap:6px 8px; padding:10px 12px;}
     .resumen-stats{grid-template-columns:1fr 1fr; gap:9px;}
     .resumen-modal{padding:18px 14px;}
+    /* ===== ajuste móvil 2: filtros, letras pequeñas, botones de tarjeta, gráfico de tendencia ===== */
+    select.filter{font-size:13px !important; letter-spacing:0; padding-left:10px; padding-right:24px; text-overflow:ellipsis;}
+    #filter-categoria, #filter-tipo, #filter-origen{flex:1 1 100%; min-height:42px;}
+    #filter-categoria{order:1;} #filter-origen{order:2;} #filter-tipo{order:3;} #btn-nuevo-proyecto{order:4; flex:1 1 100%;}
+    .tipo-tag, .tag, .card-meta, .cat-tag, .money-tag{font-size:11.5px;}
+    .tipo-tag, .tag{padding:3px 8px;}
+    .prio-tag{font-size:12px; padding:5px 12px;}
+    .prio-empty{font-size:16px; padding:4px 10px;}
+    .advance-btn, .reject-btn{font-size:12px; min-height:40px; padding:9px 8px;}
+    .group-head{min-height:44px;}
+    .resumen-bar-tick-lbl{font-size:11px;}
+    .op-list-head span{font-size:11px;}
+    .grid th{padding-top:12px; padding-bottom:12px;}
+    /* Pronóstico: gráfico de tendencia legible en pantalla angosta */
+    .pron-wk-area{height:250px; margin-top:34px;}
+    .pron-wk-lines{bottom:40px;}
+    .pron-wk-row{gap:4px;}
+    .pron-wk .bar{left:10%; right:10%;}
+    .pron-wk .val .vfull{display:none;} .pron-wk .val .vshort{display:inline;}
+    .pron-wk .val{font-size:11.5px; left:-4px; right:-4px; letter-spacing:-.01em;}
+    .pron-wk .lbl{height:40px; font-size:11px; letter-spacing:0; padding-top:5px; line-height:1.15; white-space:normal;}
+    .pron-wk-area .mline span{display:none;}
+    .pron-leg-movil{display:block !important;}
   }
 </style>
 <script>
@@ -919,7 +949,7 @@
     <div class="modal-actions">
       <button class="btn-ghost" onclick="printOrdenProduccion()">&#128424; Imprimir OP</button>
       <div class="modal-actions-right">
-        <button class="btn-ghost" onclick="closeOrdenProduccion()">Cerrar</button>
+        <button class="btn-ghost op-cerrar-pequeno" onclick="closeOrdenProduccion()">Cerrar</button>
         <button class="btn-primary" style="margin-left:0;" onclick="saveOrdenProduccion()">Guardar</button>
       </div>
     </div>
@@ -2144,18 +2174,18 @@ function opPulsar(b){ b.classList.add('pulsando'); setTimeout(()=>b.classList.re
 function renderOpEstadoBotones(it){
   try{ renderOpSeguimiento(it); }catch(e){}
   try{ renderOpPausa(it); }catch(e){}
-  const estados = ['Listo para entrega','Entregado'].concat(it.tipoCliente==='counter' ? [ESTADO_PENDIENTE_PAGO] : []);
-  document.getElementById('op-estado-botones').innerHTML = estados.map(e=>{
-    const activo = it.estado === e;
-    const cls = (e==='Entregado' || e===ESTADO_PENDIENTE_PAGO) ? 'btn-op-entregado' : 'btn-op-listo';
-    return `<button type="button" class="btn-op-estado ${cls}${activo?' activo':''}" onclick="opPulsar(this); opAvanzarEstado('${e}')">${activo?'&#10003; ':''}${e}</button>`;
-  }).join('');
+  const activoListo = it.estado === 'Listo para entrega';
+  const pausable = it.pausado || puedePausar(it);
+  document.getElementById('op-estado-botones').innerHTML =
+    `<button type="button" class="btn-op-estado btn-op-listo${activoListo?' activo':''}" onclick="opPulsar(this); opAvanzarEstado('Listo para entrega')">${activoListo?'&#10003; ':''}Listo para entrega</button>`
+    + `<button type="button" class="btn-op-estado btn-op-pausa${it.pausado?' activo':''}" ${pausable?'':'disabled'} onclick="opPulsar(this); opTogglePausa()">${it.pausado?'&#10003; ':''}Pausado</button>`;
 }
 function renderOpPausa(it){
   const pz = document.getElementById('op-pausa'); if(!pz) return;
-  if(it.pausado){ pz.innerHTML = `<button type="button" class="btn-ghost" style="width:100%;" onclick="opTogglePausa()">&#9654; Reanudar</button>`; }
-  else if(puedePausar(it)){ pz.innerHTML = `<button type="button" class="btn-ghost" style="width:100%;" onclick="opTogglePausa()">${pausaIcon(it)} ${pausaAccionLabel(it)}</button>`; }
-  else { pz.innerHTML = ''; }
+  const op = it.ordenProduccion || {};
+  if(op.archivada){ pz.innerHTML = ''; return; }
+  pz.innerHTML = `<button type="button" class="btn-op-estado btn-op-entregado btn-op-ancho" onclick="opPulsar(this); opCerrarOP()">Cerrar esta OP</button>`
+    + (it.tipoCliente==='counter' && it.estado!==ESTADO_PENDIENTE_PAGO && !CERRADOS.includes(it.estado) ? `<button type="button" class="btn-ghost" style="width:100%; margin-top:8px;" onclick="opAvanzarEstado('${ESTADO_PENDIENTE_PAGO}')">Entregado, pendiente de pago</button>` : '');
 }
 function opTogglePausa(){
   const it = items.find(i=>i.id===opItemId); if(!it) return;
@@ -2163,6 +2193,7 @@ function opTogglePausa(){
   renderOpEstadoBotones(it);
 }
 let opPendienteCierre = null;
+let opCierreArchiva = false;   // true cuando CERRAR ESTA OP está esperando la fecha de entrega para entregar y archivar
 function opIrAFechaEntrega(estadoTarget){
   opPendienteCierre = estadoTarget;
   const f = document.getElementById('op-fecha-entrega');
@@ -2180,7 +2211,13 @@ async function opFechaEntregaCambio(v){
     const destino = opPendienteCierre; opPendienteCierre = null; f.style.outline = '';
     await cambiarEstadoConFecha(it, destino, v);
     saveItems(); renderOpEstadoBotones(it); refreshArchivarOPDisabled(); render();
-    showToast('Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
+    if(opCierreArchiva){
+      opCierreArchiva = false;
+      archivarOP();
+      showToast('OP cerrada. Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
+    } else {
+      showToast('Entregado el ' + fmtDate(v) + '. ' + textoSemana(v));
+    }
   } else if(CERRADOS.includes(it.estado)){
     it.fechaCerrado = v;
     if(it.fechaAprobado && it.fechaAprobado > v) it.fechaAprobado = v;
@@ -2191,6 +2228,7 @@ async function opFechaEntregaCambio(v){
 async function opAvanzarEstado(estadoTarget){
   const it = items.find(i=>i.id===opItemId);
   if(!it) return;
+  opCierreArchiva = false;
   if(CERRADOS.includes(estadoTarget) && !CERRADOS.includes(it.estado)){ opIrAFechaEntrega(estadoTarget); return; }
   if(CERRADOS.includes(estadoTarget) && CERRADOS.includes(it.estado)){   // ya está entregado: lleva a la fecha para corregirla si hace falta
     const f = document.getElementById('op-fecha-entrega');
@@ -2204,6 +2242,26 @@ async function opAvanzarEstado(estadoTarget){
   refreshArchivarOPDisabled();
   render();
 }
+// CERRAR ESTA OP: valida procesos al 100%, entrega el proyecto (pidiendo la fecha de entrega) y archiva la OP.
+async function opCerrarOP(saltarConfirmacion){
+  const it = items.find(i=>i.id===opItemId);
+  if(!it || !it.ordenProduccion) return;
+  const progreso = opProgresoLive();
+  if(!progreso.completo){
+    showAlert(`Faltan procesos por completar (${progreso.completados} de ${progreso.total}). No puedes cerrar la OP hasta que estén al 100%.`);
+    return;
+  }
+  const yaEntregado = CERRADOS.includes(it.estado);
+  if(!saltarConfirmacion){
+    const msg = yaEntregado
+      ? `Vas a cerrar la OP de "${it.cliente}". Pasará a la pestaña "Archivadas". ¿Confirmas?`
+      : `Vas a cerrar la OP de "${it.cliente}": el proyecto se marcará como ENTREGADO (te pido la fecha de entrega) y la OP pasará a "Archivadas". ¿Confirmas?`;
+    if(!(await showConfirm(msg))) return;
+  }
+  if(yaEntregado){ archivarOP(); return; }
+  opCierreArchiva = true;
+  opIrAFechaEntrega('Entregado');
+}
 async function archivarOPConValidacion(){
   const it = items.find(i=>i.id===opItemId);
   if(!it || !it.ordenProduccion) return;
@@ -2211,6 +2269,9 @@ async function archivarOPConValidacion(){
   if(!progreso.completo){
     showAlert(`Faltan procesos por completar (${progreso.completados} de ${progreso.total}). No puedes archivar la orden hasta que esten al 100%.`);
     return;
+  }
+  if(!CERRADOS.includes(it.estado)){
+    if(await showConfirm(`Esta OP está completa pero el proyecto "${it.cliente}" no está entregado. ¿Marcarlo como entregado ahora? (Si cancelas, podrás archivar sin entregar.)`)){ await opCerrarOP(true); return; }
   }
   if(!(await showConfirm(`Vas a archivar la OP de "${it.cliente}". Pasara a la pestana "Archivadas" para limpiar la lista de Completadas. ¿Confirmas?`))) return;
   archivarOP();
@@ -2273,6 +2334,7 @@ function siguienteNumeroOP(){
   return max + 1;
 }
 function openOrdenProduccion(id){
+  opCierreArchiva = false; opPendienteCierre = null;
   opItemId = id || editingId;
   if(!opItemId) return;
   const it = items.find(i=>i.id===opItemId);
@@ -4502,13 +4564,14 @@ function renderPronostico(soloDetalle){
   });
   const escT = Math.max(META_MAX*1.1, pron0, ...semanas.map(w=>w.real), ...semanas.map(w=>w.snap||0), 1);
   const hT = v => Math.min(100, Math.max(0,v/escT*100)).toFixed(1)+'%';
+  const pronCorto = v => v>=100000 ? '$'+Math.round(v/1000)+'K' : (v>=1000 ? '$'+(v/1000).toFixed(1).replace('.0','')+'K' : '$'+Math.round(v));
   const cols = semanas.map(w=>{
     const cumple = w.real>=META_MIN;
     const proj = (w.o===0 && pron0>w.real) ? `<div class="bar proj" style="height:${hT(pron0)}" title="Proyectado: ${pronMoney(pron0)}"></div>` : '';
     const snapT = (w.snap!==null && w.o<0) ? `<div class="snap" style="bottom:${hT(w.snap)}" title="Proyectado al abrir la semana: ${pronMoney(w.snap)}"></div>` : '';
     const lbl = w.mon.toLocaleDateString('es',{day:'numeric',month:'short'});
     return `<div class="pron-wk ${w.o===pronOffset?'sel':''}" onclick="pronGoWeek(${w.o})" title="Semana del ${lbl}: ${pronMoney(w.real)}">
-      <div class="pron-wk-col">${proj}<div class="bar ${cumple?'ok':'no'}" style="height:${hT(w.real)}"></div>${snapT}<div class="val" style="bottom:calc(${hT(Math.max(w.real, w.o===0?pron0:0))} + 3px)">${pronMoney(w.real)}</div></div>
+      <div class="pron-wk-col">${proj}<div class="bar ${cumple?'ok':'no'}" style="height:${hT(w.real)}"></div>${snapT}<div class="val" style="bottom:calc(${hT(Math.max(w.real, w.o===0?pron0:0))} + 3px)"><span class="vfull">${pronMoney(w.real)}</span><span class="vshort">${pronCorto(w.real)}</span></div></div>
       <div class="lbl">${w.o===0?'Esta sem.':lbl}</div></div>`;
   }).join('');
   const cerradas = semanas.filter(w=>w.o<0);
@@ -4522,6 +4585,9 @@ function renderPronostico(soloDetalle){
       <div class="pron-wk-lines"><div class="mline" style="bottom:${hT(META_MIN)}"><span>MÍN ${pronMoney(META_MIN)}</span></div>
       <div class="mline mx" style="bottom:${hT(META_MAX)}"><span>MÁX ${pronMoney(META_MAX)}</span></div></div>
       <div class="pron-wk-row">${cols}</div>
+    </div>
+    <div class="pron-leg-movil" style="margin-top:10px; font-size:12.5px; font-weight:700; color:#C3CBF2; line-height:1.6;">
+      <span style="color:#FDC901;">&#9472;&#9472; Mínimo ${pronMoney(META_MIN)}</span> &nbsp; <span style="color:#4DF0B2;">&#9472;&#9472; Máximo ${pronMoney(META_MAX)}</span> &nbsp; <span>K = miles</span>
     </div>
     <div class="pron-trend-stats">
       <span>Meta mínima cumplida en <b>${cumplidas} de ${cerradas.length}</b> semanas cerradas</span>

@@ -205,6 +205,7 @@
   table.listado tr.rowclick{cursor:pointer;}
   table.listado tr.rowclick:hover{background:#F9FAFD;}
   table.listado td.num{color:var(--ink-3); font-weight:700;}
+  table.listado td .cat-tag{display:inline-block; margin-top:4px;}
   table.listado td.arch{color:var(--ink-3); font-style:italic;}
   table.listado tr.listado-entregado{background:var(--cyan-bg);}
   table.listado tr.listado-entregado td:first-child{border-left:4px solid var(--cyan);}
@@ -534,6 +535,10 @@
     table.listado td:nth-child(4){grid-column:1 / 4; grid-row:2; color:var(--ink-2);}
     table.listado td:nth-child(2){grid-column:1 / 3; grid-row:3; font-size:11px; color:var(--ink-3);}
     table.listado td:nth-child(5){grid-column:3; grid-row:3; justify-self:end;}
+    table.listado td:nth-child(7){grid-column:1; grid-row:4; justify-self:start; margin-top:6px;}
+    table.listado td:nth-child(8){grid-column:2; grid-row:4; margin-top:6px; font-weight:700; color:var(--ink);}
+    table.listado td:nth-child(9){grid-column:3; grid-row:4; justify-self:end; margin-top:6px;}
+    .subtabs{flex-wrap:wrap; row-gap:8px;}
     /* ventanas a pantalla completa */
     #overlay, #overlay-op{padding:0; align-items:flex-start;}
     #overlay .modal, #overlay-op .modal{max-width:none; width:100%; margin:0; border-radius:0; min-height:100%; padding:16px 14px 0; border-top-width:5px;}
@@ -657,7 +662,6 @@
     <div class="nav-item" data-view="solicitudes" onclick="setView('solicitudes')"><span>Solicitudes</span><span class="nav-count" id="count-solicitudes">0</span></div>
     <div class="nav-item" data-view="cotizaciones" onclick="setView('cotizaciones')"><span>Cotizaciones</span><span class="nav-count" id="count-cotizaciones">0</span></div>
     <div class="nav-item" data-view="tablero" onclick="setView('tablero')"><span>Tablero</span><span class="nav-count" id="count-activos">0</span></div>
-    <div class="nav-item" data-view="tabla" onclick="setView('tabla')"><span>Tabla</span></div>
     <div class="nav-item" data-view="archivo" onclick="setView('archivo')"><span>Archivo</span><span class="nav-count" id="count-archivo">0</span></div>
     <div class="nav-item active" data-view="ordenes" onclick="setView('ordenes')"><span>Ordenes de Produccion</span><span class="nav-count" id="count-ordenes">0</span></div>
     <div class="nav-item" data-view="panorama" onclick="setView('panorama')"><span>Panorama</span><span class="nav-count" id="count-panorama">0</span></div>
@@ -1238,9 +1242,7 @@ let META_MAX = 99000;
 let items = [];
 let loadGeneration = 0;
 let view = 'ordenes';
-let tableSubView = 'todos';
 let editingId = null;
-let sortState = {field:'orden', dir:1};
 let dragId = null;
 let collapsedGroups = {};
 let weekOffset = 0;
@@ -2818,6 +2820,9 @@ function listadoSortedItems(lista){
     else if(f==='proyecto'){ av=(a.descripcion||'').toLowerCase(); bv=(b.descripcion||'').toLowerCase(); }
     else if(f==='tipo'){ av=a.tipoCliente||''; bv=b.tipoCliente||''; }
     else if(f==='folio'){ av=folios.get(a.id); bv=folios.get(b.id); }
+    else if(f==='prioridad'){ av=prioWeight(a.prioridad); bv=prioWeight(b.prioridad); }
+    else if(f==='monto'){ av=a.monto||0; bv=b.monto||0; }
+    else if(f==='facturado'){ av=a.facturado?1:0; bv=b.facturado?1:0; }
     else if(f==='estado'){ av=(a.archivado?'archivado':a.estado).toLowerCase(); bv=(b.archivado?'archivado':b.estado).toLowerCase(); }
     else { av=a.fechaRecibido; bv=b.fechaRecibido; }
     if(av>bv) return d;
@@ -2833,27 +2838,41 @@ function renderListado(lista){
   const ordenados = listadoSortedItems(lista);
   const filas = ordenados.map(it=>{
     const entregado = it.estado === 'Entregado';
+    const alerta = getAlert(it);
     let estadoCelda;
     if(it.archivado) estadoCelda = '<span class="arch">Archivado</span>';
-    else if(entregado) estadoCelda = `<span class="listado-estado-entregado">${it.estado}</span>`;
-    else estadoCelda = it.estado;
+    else {
+      estadoCelda = `<span class="pill ${pillClassFor(it.estado)}">${it.estado}</span>`
+        + (it.pausado ? ` <span style="font-size:10.5px; font-weight:700; color:var(--ink-3);">${pausaIcon(it)} ${pausaLabel(it)}</span>` : '')
+        + (alerta==='vencido' ? ' <span style="color:var(--magenta); font-size:11px; font-weight:700;">Vencido</span>' : alerta==='atencion' ? ' <span style="color:#8A6A00; font-size:11px; font-weight:700;">Estancado</span>' : '')
+        + (isCriticalAlert(it) ? ' <span style="color:var(--magenta); font-size:11px; font-weight:800;">&#9888; Atrasado</span>' : '');
+    }
+    const facturaCelda = it.facturado
+      ? `<span class="tag oc-si" style="cursor:pointer;" onclick="toggleFacturado('${it.id}', event)">&#10003; Facturado</span>${facturaEnviadaTag(it)}`
+      : ((CERRADOS.includes(it.estado) && it.tipoCliente==='corporativa') ? `<span class="tag" style="background:var(--yellow); color:var(--brand); cursor:pointer;" onclick="toggleFacturado('${it.id}', event)">&#9998; Marcar</span>` : '<span class="dash">-</span>');
     return `
       <tr class="rowclick ${entregado?'listado-entregado':''}" onclick="openModal('${it.id}')">
-        <td class="num">${folioMap.get(it.id)}</td>
-        <td>${fmtDate(it.fechaRecibido)}</td>
+        <td class="num col-m-ocultar">${folioMap.get(it.id)}</td>
+        <td class="col-m-ocultar">${fmtDate(it.fechaRecibido)}</td>
         <td>${it.cliente}</td>
-        <td>${it.descripcion||'-'}</td>
-        <td>${tipoClienteTag(it)}</td>
+        <td>${it.descripcion||'-'}${it.categoria ? `<div><span class="cat-tag">${it.categoria}</span></div>` : ''}</td>
+        <td class="col-m-ocultar">${tipoClienteTag(it)}</td>
         <td>${estadoCelda}</td>
+        <td onclick="event.stopPropagation()">${prioHtml(it)}</td>
+        <td class="col-m-ocultar">${it.monto ? formatMoney(it.monto) : '<span class="dash">-</span>'}</td>
+        <td onclick="event.stopPropagation()">${facturaCelda}</td>
       </tr>`;
   }).join('');
   return `<table class="listado"><thead><tr>
-      <th class="clickable" onclick="setListadoSort('folio')"># ${listadoSortIcon('folio')}</th>
-      <th class="clickable" onclick="setListadoSort('fecha')">Fecha ${listadoSortIcon('fecha')}</th>
+      <th class="clickable col-m-ocultar" onclick="setListadoSort('folio')"># ${listadoSortIcon('folio')}</th>
+      <th class="clickable col-m-ocultar" onclick="setListadoSort('fecha')">Fecha ${listadoSortIcon('fecha')}</th>
       <th class="clickable" onclick="setListadoSort('cliente')">Cliente ${listadoSortIcon('cliente')}</th>
       <th class="clickable" onclick="setListadoSort('proyecto')">Proyecto ${listadoSortIcon('proyecto')}</th>
-      <th class="clickable" onclick="setListadoSort('tipo')">Tipo ${listadoSortIcon('tipo')}</th>
+      <th class="clickable col-m-ocultar" onclick="setListadoSort('tipo')">Tipo ${listadoSortIcon('tipo')}</th>
       <th class="clickable" onclick="setListadoSort('estado')">Estado ${listadoSortIcon('estado')}</th>
+      <th class="clickable" onclick="setListadoSort('prioridad')">Prioridad ${listadoSortIcon('prioridad')}</th>
+      <th class="clickable col-m-ocultar" onclick="setListadoSort('monto')">Monto ${listadoSortIcon('monto')}</th>
+      <th class="clickable" onclick="setListadoSort('facturado')">Facturado ${listadoSortIcon('facturado')}</th>
     </tr></thead><tbody>${filas}</tbody></table>`;
 }
 function imprimirListado(){
@@ -3826,10 +3845,11 @@ function reanudarProyecto(id, ev){
 }
 
 function setView(v){
+  if(v==='tabla') v = 'listado';   // la Tabla se fusionó con el Listado
   view = v;
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view===v));
   syncBottomNav(v);
-  const titles = {tablero:'Tablero de Produccion', tabla:'Tabla', archivo:'Archivo', ordenes:'Ordenes de Produccion', panorama:'Panorama del dia', listado:'Listado completo', cotizaciones:'Cotizaciones', solicitudes:'Solicitudes'};
+  const titles = {tablero:'Tablero de Produccion', archivo:'Archivo', ordenes:'Ordenes de Produccion', panorama:'Panorama del dia', listado:'Listado', cotizaciones:'Cotizaciones', solicitudes:'Solicitudes'};
   document.getElementById('page-title').textContent = titles[v];
   closeMobileMenu();
   render();
@@ -3843,7 +3863,6 @@ function syncBottomNav(v){
   const n = document.getElementById('count-cotizaciones'), bn = document.getElementById('bn-count-cotizaciones');
   if(n && bn){ const c = n.textContent.trim(); bn.textContent = c; bn.style.display = (c && c!=='0') ? 'flex' : 'none'; }
 }
-function setTableSubView(v){ tableSubView = v; render(); }
 function toggleGroup(key){ collapsedGroups[key] = !collapsedGroups[key]; render(); }
 
 function matchesSearch(it, q){
@@ -3992,108 +4011,6 @@ function renderBoard(active, orderMap){
       <div class="phase phase-${phase.key}">
         <div class="phase-head"><span class="phase-dot"></span><span class="phase-title">${phase.name}</span><span class="phase-count">${phaseCount}</span><div class="phase-bar"></div></div>
         <div class="board">${cols}</div>
-      </div>`;
-  }).join('');
-}
-
-function sortIcon(field){ return sortState.field===field ? (sortState.dir===1?'&#9650;':'&#9660;') : ''; }
-function sortBy(field){
-  if(sortState.field===field) sortState.dir *= -1; else { sortState.field=field; sortState.dir=1; }
-  render();
-}
-
-function tableHeadRow(){
-  return `<tr>
-    <th onclick="sortBy('cliente')"><span class="ic">Aa</span>Cliente ${sortIcon('cliente')}</th>
-    <th onclick="sortBy('fecha')"><span class="ic">&Sigma;</span>Fecha entrada ${sortIcon('fecha')}</th>
-    <th onclick="sortBy('estado')"><span class="ic">&#9679;</span>Estado ${sortIcon('estado')}</th>
-    <th onclick="sortBy('prioridad')"><span class="ic">&#9650;</span>Prioridad ${sortIcon('prioridad')}</th>
-    <th onclick="sortBy('proyecto')"><span class="ic">&#9642;</span>Proyecto ${sortIcon('proyecto')}</th>
-    <th onclick="sortBy('tipo')"><span class="ic">&#9642;</span>Tipo ${sortIcon('tipo')}</th>
-    <th onclick="sortBy('monto')"><span class="ic">$</span>Monto ${sortIcon('monto')}</th>
-    <th onclick="sortBy('oc')"><span class="ic">&#9642;</span>OC ${sortIcon('oc')}</th>
-    <th onclick="sortBy('facturado')"><span class="ic">$</span>Facturado ${sortIcon('facturado')}</th>
-  </tr>`;
-}
-
-function rowHtml(it, orderNum){
-  const alertLevel = getAlert(it);
-  return `
-    <tr class="rowclick" onclick="openModal('${it.id}')">
-      <td><div class="client-cell"><div class="client-ico"></div><span>${it.cliente}</span><span class="order-mini">#${orderNum}</span></div></td>
-      <td>${fmtDate(it.fechaRecibido)}</td>
-      <td onclick="event.stopPropagation()">
-        <select class="pill ${pillClassFor(it.estado)}" style="border:none;" onchange="quickEstadoOrPausa('${it.id}', this.value)" ${controlaOP(it)?'disabled title="Se controla desde la OP"':''}>
-          ${estadoOptions(it.origen).map(e=>`<option value="${e}" ${(!it.pausado && e===it.estado)?'selected':''}>${e}</option>`).join('')}
-          ${(!controlaOP(it) && (it.pausado || puedePausar(it))) ? `<option value="__PAUSADO__" ${it.pausado?'selected':''}>${pausaIcon(it)} Pausado</option>` : ''}
-        </select>
-        ${alertLevel==='vencido' ? ' <span style="color:var(--magenta); font-size:10.5px; font-weight:700;">Vencido</span>' : alertLevel==='atencion' ? ' <span style="color:#8A6A00; font-size:10.5px; font-weight:700;">Estancado</span>' : ''}
-        ${isCriticalAlert(it) ? ' <span style="color:var(--magenta); font-size:10.5px; font-weight:800;">&#9888; Atrasado</span>' : ''}
-      </td>
-      <td>${prioHtml(it)}</td>
-      <td>${it.categoria ? `<span class="cat-tag">${it.categoria}</span>` : '<span class="dash">-</span>'}</td>
-      <td>${tipoClienteTag(it)}</td>
-      <td>${it.monto ? formatMoney(it.monto) : '<span class="dash">-</span>'}</td>
-      <td>${it.tieneOC ? `<span class="tag oc-si">${it.numeroOC ? '#'+it.numeroOC : 'Con OC'}</span>` : '<span class="dash">-</span>'}</td>
-      <td>${it.facturado
-        ? `<span class="tag oc-si" style="cursor:pointer;" onclick="toggleFacturado('${it.id}', event)">&#10003; Facturado</span>${facturaEnviadaTag(it)}`
-        : ((CERRADOS.includes(it.estado) && it.tipoCliente==='corporativa') ? `<span class="tag" style="background:var(--yellow); color:var(--brand); cursor:pointer;" onclick="toggleFacturado('${it.id}', event)">&#9998; Marcar</span>` : '<span class="dash">-</span>')}</td>
-    </tr>`;
-}
-
-function sortedRows(active, orderMap){
-  let rows = active.map(it=>({it, orden:orderMap.get(it.id)}));
-  const f = sortState.field, d = sortState.dir;
-  rows.sort((a,b)=>{
-    let av, bv;
-    if(f==='cliente'){ av=a.it.cliente.toLowerCase(); bv=b.it.cliente.toLowerCase(); }
-    else if(f==='estado'){ av=a.it.estado; bv=b.it.estado; }
-    else if(f==='prioridad'){ av=prioWeight(a.it.prioridad); bv=prioWeight(b.it.prioridad); }
-    else if(f==='fecha'){ av=a.it.fechaRecibido; bv=b.it.fechaRecibido; }
-    else if(f==='monto'){ av=a.it.monto||0; bv=b.it.monto||0; }
-    else if(f==='facturado'){ av=a.it.facturado?1:0; bv=b.it.facturado?1:0; }
-    else if(f==='proyecto'){ av=(a.it.descripcion||'').toLowerCase(); bv=(b.it.descripcion||'').toLowerCase(); }
-    else if(f==='tipo'){ av=a.it.tipoCliente||''; bv=b.it.tipoCliente||''; }
-    else if(f==='oc'){ av=a.it.tieneOC?1:0; bv=b.it.tieneOC?1:0; }
-    else { av=a.orden; bv=b.orden; }
-    return av>bv ? d : av<bv ? -d : 0;
-  });
-  return rows;
-}
-
-function renderTableFlat(active, orderMap){
-  if(!active.length) return '<div class="empty-state"><div class="big">No hay proyectos activos</div>Registra una nueva arriba.</div>';
-  const rows = sortedRows(active, orderMap);
-  return `<table class="grid"><thead>${tableHeadRow()}</thead><tbody>${rows.map(r=>rowHtml(r.it, r.orden)).join('')}</tbody></table>`;
-}
-
-function renderTableGrouped(active, orderMap, groupBy){
-  if(!active.length) return '<div class="empty-state"><div class="big">No hay proyectos activos</div>Registra una nueva arriba.</div>';
-  let groups;
-  if(groupBy==='estado'){
-    groups = ALL_ESTADOS.map(e=>({key:'estado-'+slug(e), label:e, list: active.filter(it=>it.estado===e)}));
-  } else {
-    groups = [
-      {key:'prio-Alta', label:'Alta', list: active.filter(it=>it.prioridad==='Alta')},
-      {key:'prio-Media', label:'Media', list: active.filter(it=>it.prioridad==='Media')},
-      {key:'prio-Baja', label:'Baja', list: active.filter(it=>it.prioridad==='Baja')},
-      {key:'prio-none', label:'Sin prioridad', list: active.filter(it=>!it.prioridad)}
-    ];
-  }
-  groups = groups.filter(g=>g.list.length);
-  return groups.map(g=>{
-    const collapsed = collapsedGroups[g.key];
-    const rows = sortedRows(g.list, orderMap);
-    return `
-      <div class="group-block ${collapsed?'group-collapsed':''}">
-        <div class="group-head" onclick="toggleGroup('${g.key}')">
-          <span class="group-chevron">${collapsed?'&#9656;':'&#9662;'}</span>
-          <span class="group-name">${g.label}</span>
-          <span class="group-count">${g.list.length}</span>
-        </div>
-        <div class="group-table-wrap">
-          <table class="grid"><thead>${tableHeadRow()}</thead><tbody>${rows.map(r=>rowHtml(r.it, r.orden)).join('')}</tbody></table>
-        </div>
       </div>`;
   }).join('');
 }
@@ -4944,7 +4861,7 @@ function render(){
     if(it.pendientePago || it.estado===ESTADO_PENDIENTE_PAGO) panoramaIds.add(it.id);
   });
   document.getElementById('count-panorama').textContent = panoramaIds.size;
-  document.getElementById('count-listado').textContent = items.length;
+  document.getElementById('count-listado').textContent = items.filter(i=>!i.archivado && !i.papelera).length;
 
   const subtabsHolder = document.getElementById('subtabs-holder');
   const content = document.getElementById('content');
@@ -4956,16 +4873,6 @@ function render(){
     } else if(view==='tablero'){
       subtabsHolder.innerHTML = '';
       content.innerHTML = renderBoard(active, orderMap);
-    } else if(view==='tabla'){
-      subtabsHolder.innerHTML = `
-        <div class="subtabs">
-          <button class="subtab ${tableSubView==='todos'?'active':''}" onclick="setTableSubView('todos')">Todos los proyectos</button>
-          <button class="subtab ${tableSubView==='estado'?'active':''}" onclick="setTableSubView('estado')">Por estado</button>
-          <button class="subtab ${tableSubView==='prioridad'?'active':''}" onclick="setTableSubView('prioridad')">Por prioridad</button>
-        </div>`;
-      if(tableSubView==='todos') content.innerHTML = renderTableFlat(active, orderMap);
-      else if(tableSubView==='estado') content.innerHTML = renderTableGrouped(active, orderMap, 'estado');
-      else content.innerHTML = renderTableGrouped(active, orderMap, 'prioridad');
     } else if(view==='ordenes'){
       subtabsHolder.innerHTML = '';
       content.innerHTML = renderOrdenes(searched);

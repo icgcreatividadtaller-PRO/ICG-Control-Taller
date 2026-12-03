@@ -576,6 +576,21 @@
     .pron-wk-area .mline span{display:none;}
     .pron-leg-movil{display:block !important;}
   }
+  .op-manda-oculto{display:none !important;}
+  .op-fact{border:1.5px solid var(--line, #ddd); border-radius:10px; padding:10px 12px; margin:0 0 14px;}
+  .op-fact-titulo{font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--brand); margin-bottom:6px;}
+  .op-fact .oc-line{margin:4px 0;}
+  .op-fact input[type=date]{text-transform:none; margin:2px 0 6px 26px; max-width:200px;}
+  .op-board{display:grid; grid-template-columns:repeat(5, minmax(235px,1fr)); gap:14px; overflow-x:auto; padding-bottom:8px; align-items:start;}
+  .op-t-card{background:#fff; border:1.5px solid var(--border); border-radius:9px; padding:10px 11px; cursor:pointer; display:flex; flex-direction:column; gap:5px;}
+  .op-t-card:active{background:var(--cyan-bg);}
+  .op-t-num{font-size:11px; font-weight:800; color:var(--brand);}
+  .op-t-cli{font-size:12.5px; font-weight:800;}
+  .op-t-desc{font-size:11px; color:var(--ink-2); text-transform:none;}
+  .op-t-info{font-size:10.5px; color:var(--ink-3); font-weight:600;}
+  .op-t-falta{font-size:10.5px; font-weight:800; color:var(--magenta);}
+  .op-t-btns{display:flex; gap:6px; margin-top:4px;}
+  .op-t-btns .btn-ghost{flex:1; padding:7px 8px; font-size:11px;}
 </style>
 <script>
   window.__firebaseReady = new Promise(function(resolve){ window.__firebaseReadyResolve = resolve; });
@@ -669,7 +684,7 @@
     <div class="auto-box">
       <div class="auto-title">Automatizaciones activas</div>
       <div class="auto-rule"><span class="auto-dot"></span>Marca vencido cuando pasa la fecha limite</div>
-      <div class="auto-rule"><span class="auto-dot"></span>Parpadea si pasan mas de 5 dias desde que entro</div>
+      <div class="auto-rule"><span class="auto-dot"></span>Parpadea si pasan mas de 7 dias desde que entro</div>
       <div class="auto-rule"><span class="auto-dot"></span>Avisa si algo lleva 3+ dias sin moverse</div>
       <div class="auto-rule"><span class="auto-dot"></span>El monto es solo informativo, no mueve el Estado</div>
       <div class="auto-rule"><span class="auto-dot"></span>En cotizaciones, pasa a Aprobado con registrar la OC</div>
@@ -782,7 +797,7 @@
       <div class="field" id="field-limite-line"><label>Fecha limite</label><input type="date" id="f-limite" style="text-transform:none;"></div>
     </div>
     <div id="aviso-op-controla" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; background:var(--cyan-bg); color:var(--brand); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:11.5px; font-weight:700; line-height:1.4; text-transform:none;">
-      <span style="flex:1; min-width:180px;">Este proyecto se controla desde su ORDEN DE PRODUCCIÓN: estado, fecha de entrega, cierre y pausa.</span>
+      <span style="flex:1; min-width:180px;">Este proyecto se controla desde su ORDEN DE PRODUCCIÓN: estado, fecha de entrega, facturación, cierre y pausa.</span>
       <button type="button" class="btn-primary" style="margin:0;" onclick="openOrdenProduccion()">ABRIR OP</button>
     </div>
     <div class="grid2" id="field-fecha-entrega-row">
@@ -807,18 +822,13 @@
         <input type="date" id="f-fecha-factura-enviada" style="text-transform:none;"></div>
     </div>
     <div class="oc-line" id="field-pago-contado-line">
-      <input type="checkbox" id="f-pago-contado" onclick="if(this.checked){ document.getElementById('f-pendiente-pago').checked=false; } toggleFechaPagoVisible(); syncEstadoSelectConPago();">
+      <input type="checkbox" id="f-pago-contado" onclick="toggleFechaPagoVisible(); syncEstadoSelectConPago();">
       <label style="margin:0;">Pagado</label>
       <span id="f-pago-contado-fecha" style="font-size:10.5px; color:var(--ink-3); text-transform:none;"></span>
     </div>
     <div class="field" id="field-fecha-pago-line" style="display:none; margin-top:-6px;">
       <label>Fecha de pago (opcional)</label>
       <input type="date" id="f-fecha-pago" style="text-transform:none;">
-    </div>
-    <div class="oc-line" id="field-pendiente-pago-line">
-      <input type="checkbox" id="f-pendiente-pago" onclick="if(this.checked){ document.getElementById('f-pago-contado').checked=false; toggleFechaPagoVisible(); } syncEstadoSelectConPago();">
-      <label style="margin:0;">Entregado / Pendiente de Pago</label>
-      <span id="f-pendiente-pago-fecha" style="font-size:10.5px; color:var(--ink-3); text-transform:none;"></span>
     </div>
     <div class="field" id="field-abonos-line" style="display:none;">
       <label>Abonos / pagos parciales</label>
@@ -840,7 +850,7 @@
       <button type="button" class="btn-ghost" style="width:100%;" onclick="printFicha()">&#128424; Imprimir / Exportar PDF</button>
     </div>
     <div class="field" id="field-op-btn" style="display:none;">
-      <button type="button" class="btn-ghost" style="width:100%;" onclick="openOrdenProduccion()">&#127981; Orden de Producción</button>
+      <button type="button" class="btn-ghost" id="btn-crear-op" style="width:100%; font-weight:800;" onclick="crearOPDesdeFicha()">&#127981; CREAR OP</button>
     </div>
     <div class="field" id="field-archivar-btn" style="display:none;"></div>
     <div class="modal-actions">
@@ -949,6 +959,7 @@
       <div class="field"><label>Fecha de entrega</label><input type="date" id="op-fecha-entrega" style="text-transform:none;" onchange="opFechaEntregaCambio(this.value)"></div>
     </div>
     <div class="field"><label>Notas técnicas de producción</label><textarea id="op-notas" placeholder="Instrucciones para el operario" style="text-transform:none;"></textarea></div>
+    <div id="op-facturacion"></div>
     <div class="field" id="op-archivar-field"></div>
     <div class="modal-actions">
       <button class="btn-ghost" onclick="printOrdenProduccion()">&#128424; Imprimir OP</button>
@@ -1474,7 +1485,6 @@ function watchItemsRealtime(){
       try{
         items = nuevosItems;
         localStorage.setItem('taller_taller-items', incoming);
-        migrarNombresDeEstado();
         render();
       }catch(e){ console.warn('No se pudo aplicar la actualizacion en tiempo real', e); }
     }, err=> console.warn('Listener de '+ITEMS_COLLECTION+' fallo', err));
@@ -1642,7 +1652,7 @@ async function loadItems(){
     if(nuevoMetaMin) META_MIN = nuevoMetaMin;
     if(nuevoMetaMax) META_MAX = nuevoMetaMax;
     setStorageBanner(false);
-    migrarNombresDeEstado();
+    await migrarUnaVez();
   }
   showApp();
   render();
@@ -1679,24 +1689,21 @@ function editarMetas(){
   saveMetas();
   renderResumen();
 }
+const MIGRACION_VERSION = 1;
+// La limpieza de datos viejos corre UNA sola vez (se recuerda la version en el almacenamiento), no en cada carga.
+async function migrarUnaVez(){
+  asegurarTiposOP();
+  let v = 0;
+  try{ const r = await storageGet('taller-migracion-version'); v = r ? parseInt(r.value,10)||0 : 0; }catch(e){ return; }
+  if(v >= MIGRACION_VERSION) return;
+  if(offlineFallbackActivo) return;
+  migrarNombresDeEstado();
+  try{ await storageSet('taller-migracion-version', String(MIGRACION_VERSION)); }catch(e){}
+}
 function migrarNombresDeEstado(){
   let cambiado = false;
-  asegurarTiposOP();
   items.forEach(it=>{
-    // OP y proyecto archivan juntos: si quedaron desincronizados, se arregla
-    const _op = it.ordenProduccion;
-    if(_op && Array.isArray(_op.procesos) && opTieneContenido(_op)){
-      if(_op.archivada && !it.archivado){
-        if(faltantesCierre(it, progresoDeOP(_op)).length===0){ it.archivado = true; }
-        else { _op.archivada = false; _op.fechaArchivada = null; }   // no estaba realmente cerrada: vuelve a estar viva
-        cambiado = true;
-      } else if(it.archivado && !_op.archivada){
-        _op.archivada = true; if(!_op.fechaArchivada) _op.fechaArchivada = it.fechaFacturaEnviada || it.fechaPagoContado || todayStr();
-        cambiado = true;
-      }
-    }
     if(it.categoria && !CATEGORIAS_BASE.includes(it.categoria) && CATEGORIAS_MIGRACION[it.categoria]){
-      it.categoriaAnterior = it.categoria;
       it.categoria = CATEGORIAS_MIGRACION[it.categoria];
       cambiado = true;
     }
@@ -1764,7 +1771,8 @@ function migrarNombresDeEstado(){
         it.fechaCerrado = toDs(new Date(ultimoEntregado.ts)); cambiado = true;
       }
     }
-    if(it.pendientePago && it.estado==='Entregado'){ it.estado = ESTADO_PENDIENTE_PAGO; cambiado = true; }
+    if(it.pendientePago){ if(it.estado==='Entregado') it.estado = ESTADO_PENDIENTE_PAGO; delete it.pendientePago; cambiado = true; }   // la casilla aparte ya no existe: el estado es la unica fuente
+    if('categoriaAnterior' in it){ delete it.categoriaAnterior; cambiado = true; }
     if(it.adjuntos){ delete it.adjuntos; cambiado = true; }
     if(it.fotoFinal){ delete it.fotoFinal; cambiado = true; }
     const op = it.ordenProduccion;
@@ -1940,7 +1948,6 @@ function actualizarCamposPorTipoCliente(){
   document.getElementById('field-facturado-line').style.display = (!esCotizacion && !esCreacion && tipo==='corporativa') ? 'flex' : 'none';
   const mostrarCounter = (!esCotizacion && tipo==='counter');
   document.getElementById('field-pago-contado-line').style.display = mostrarCounter ? '' : 'none';
-  document.getElementById('field-pendiente-pago-line').style.display = mostrarCounter ? '' : 'none';
   document.getElementById('field-abonos-line').style.display = (!esCotizacion && !esCreacion) ? '' : 'none';
   toggleFechaPagoVisible();
   toggleFechaFacturadoVisible();
@@ -2085,11 +2092,10 @@ function applyEstadoTransition(it, nuevoEstado){
   }
   it.estado = nuevoEstado;
   if(nuevoEstado === ESTADO_PENDIENTE_PAGO){
-    it.pendientePago = true;
     if(!it.fechaPendientePago) it.fechaPendientePago = todayStr();
     it.pagoContado = false; it.fechaPagoContado = null;
   } else if(prev === ESTADO_PENDIENTE_PAGO){
-    it.pendientePago = false; it.fechaPendientePago = null;
+    it.fechaPendientePago = null;
   }
 }
 function fmtDateTime(iso){
@@ -2184,10 +2190,58 @@ function renderOpSeguimiento(it){
     + (sup ? `<button type="button" class="btn-ghost" style="flex:1;" onclick="recibirDeSuplidor('${it.id}')">&#10003; Recibido del suplidor</button>` : `<button type="button" class="btn-ghost" style="flex:1;" onclick="abrirSeguimiento('${it.id}','suplidor')">&#128666; Con suplidor</button>`)
     + `</div>`;
 }
+// FACTURACION dentro de la OP: corporativo = Facturado + Factura enviada; counter = Pagado
+function renderOpFacturacion(it){
+  const box = document.getElementById('op-facturacion'); if(!box) return;
+  if(!it || (it.ordenProduccion && it.ordenProduccion.archivada)){ box.innerHTML = ''; return; }
+  let h = '<div class="op-fact"><div class="op-fact-titulo">FACTURACIÓN</div>';
+  if(it.tipoCliente==='corporativa'){
+    h += `<div class="oc-line"><input type="checkbox" id="op-f-facturado" ${it.facturado?'checked':''} onchange="opFacturadoClick(this.checked)"><label style="margin:0;" for="op-f-facturado">Facturado</label></div>`;
+    if(it.facturado){
+      h += `<input type="date" value="${it.fechaFacturado||''}" onchange="opFechaCampo('fechaFacturado', this.value)" title="Fecha de factura">`;
+      h += `<div class="oc-line"><input type="checkbox" id="op-f-enviada" ${it.facturaEnviada?'checked':''} onchange="opEnviadaClick(this.checked)"><label style="margin:0;" for="op-f-enviada">Factura enviada</label></div>`;
+      if(it.facturaEnviada) h += `<input type="date" value="${it.fechaFacturaEnviada||''}" onchange="opFechaCampo('fechaFacturaEnviada', this.value)" title="Fecha de envío al cliente">`;
+    }
+  } else {
+    h += `<div class="oc-line"><input type="checkbox" id="op-f-pagado" ${it.pagoContado?'checked':''} onchange="opPagadoClick(this.checked)"><label style="margin:0;" for="op-f-pagado">Pagado</label></div>`;
+    if(it.pagoContado) h += `<input type="date" value="${it.fechaPagoContado||''}" onchange="opFechaCampo('fechaPagoContado', this.value)" title="Fecha de pago">`;
+  }
+  box.innerHTML = h + '</div>';
+}
+function opFactCambio(it){
+  saveItems(); renderOpFacturacion(it); try{ refreshArchivarOPDisabled(); }catch(e){} render();
+}
+function opFacturadoClick(on){
+  const it = items.find(i=>i.id===opItemId); if(!it) return;
+  it.facturado = on; it.fechaFacturado = on ? (it.fechaFacturado || todayStr()) : null;
+  if(!on){ it.facturaEnviada = false; it.fechaFacturaEnviada = null; }
+  opFactCambio(it);
+}
+function opEnviadaClick(on){
+  const it = items.find(i=>i.id===opItemId); if(!it || !it.facturado) return;
+  it.facturaEnviada = on; it.fechaFacturaEnviada = on ? (it.fechaFacturaEnviada || todayStr()) : null;
+  opFactCambio(it);
+}
+function opPagadoClick(on){
+  const it = items.find(i=>i.id===opItemId); if(!it) return;
+  it.pagoContado = on; it.fechaPagoContado = on ? (it.fechaPagoContado || todayStr()) : null;
+  if(on && it.estado===ESTADO_PENDIENTE_PAGO) applyEstadoTransition(it, 'Entregado');
+  opFactCambio(it);
+}
+function opFechaCampo(campo, v){
+  const it = items.find(i=>i.id===opItemId); if(!it || !v) return;
+  it[campo] = v; saveItems(); render();
+}
+function crearOPDesdeFicha(){
+  const it = items.find(i=>i.id===editingId);
+  if(it && !opTieneContenido(it.ordenProduccion) && it.tipoCliente!=='corporativa' && !it.opSolicitada){ it.opSolicitada = true; it.opNoAplica = false; saveItems(); }
+  openOrdenProduccion();
+}
 function opPulsar(b){ b.classList.add('pulsando'); setTimeout(()=>b.classList.remove('pulsando'),140); }
 function renderOpEstadoBotones(it){
   try{ renderOpSeguimiento(it); }catch(e){}
   try{ renderOpPausa(it); }catch(e){}
+  try{ renderOpFacturacion(it); }catch(e){}
   const activoListo = it.estado === 'Listo para entrega';
   const pausable = it.pausado || puedePausar(it);
   document.getElementById('op-estado-botones').innerHTML =
@@ -2261,10 +2315,10 @@ function faltantesCierre(it, prog){
   if(prog && !prog.completo) f.push('Procesos sin completar (' + prog.completados + ' de ' + prog.total + ').');
   if(!CERRADOS.includes(it.estado) || !it.fechaCerrado) f.push('Falta la ENTREGA: llena la FECHA DE ENTREGA en la OP.');
   if(it.tipoCliente==='counter'){
-    if(!it.pagoContado) f.push('Falta marcar PAGADO en Editar proyecto.');
+    if(!it.pagoContado) f.push('Falta marcar PAGADO en la FACTURACIÓN de esta OP.');
   } else {
-    if(!it.facturado) f.push('Falta marcar FACTURADO en Editar proyecto.');
-    else if(!it.facturaEnviada) f.push('Falta marcar FACTURA ENVIADA (con su fecha) en Editar proyecto.');
+    if(!it.facturado) f.push('Falta marcar FACTURADO en la FACTURACIÓN de esta OP.');
+    else if(!it.facturaEnviada) f.push('Falta marcar FACTURA ENVIADA (con su fecha) en la FACTURACIÓN de esta OP.');
   }
   return f;
 }
@@ -2678,11 +2732,11 @@ function marcarOpNoAplica(id, ev){
   if(ev) ev.stopPropagation();
   const it = items.find(i=>i.id===id);
   if(!it) return;
-  it.opNoAplica = true;
+  it.opNoAplica = true; it.opSolicitada = false;
   saveItems();
   render();
 }
-let ordenesSubView = 'activas';
+let ordenesSubView = 'tablero';
 function setOrdenesSubView(v){ ordenesSubView = v; render(); }
 // Las ordenes de produccion viven en su propia area, independiente de si el proyecto esta archivado.
 // Una orden con contenido siempre se muestra (aunque su proyecto este archivado); un proyecto sin orden
@@ -2691,7 +2745,10 @@ function ordenesElegibles(lista){
   return lista.filter(it=>{
     if(it.papelera) return false;
     if(opTieneContenido(it.ordenProduccion)) return true;
-    return !it.archivado && opDisponible(it) && !it.opNoAplica;
+    if(it.archivado || it.opNoAplica) return false;
+    // Corporativos: la OP aparece sola (en cuanto el proyecto esta aprobado / en produccion). Counter: solo si se pulso CREAR OP.
+    if(it.tipoCliente==='corporativa') return opDisponible(it);
+    return !!it.opSolicitada && !ESTADOS_COTIZACION.includes(it.estado) && it.estado!==ESTADO_RECHAZADO;
   });
 }
 // Una orden esta completada cuando todos sus procesos estan al 100% (pasa sola a "Completadas").
@@ -2712,38 +2769,75 @@ function opFechaCompletada(it){
   if(opEstaCompletada(it)) return it.fechaCerrado || it.fechaUltimoCambio || null;
   return null;
 }
+function opTableroCardHtml(it){
+  const op = it.ordenProduccion;
+  const tieneOP = opTieneContenido(op);
+  const {completados, total, pct} = opProgress(op);
+  const alerta = isCriticalAlert(it) ? '<span class="op-t-falta">&#9888; ATRASADO</span>' : (getAlert(it)==='atencion' ? '<span class="op-t-falta" style="color:#8A6A00;">ESTANCADO</span>' : '');
+  let falta = '';
+  if(tieneOP && CERRADOS.includes(it.estado)){
+    const f = faltantesCierre(it, opProgress(op));
+    if(it.tipoCliente==='counter'){ if(!it.pagoContado) falta = 'Falta cobrar'; }
+    else if(!it.facturado) falta = 'Falta facturar';
+    else if(!it.facturaEnviada) falta = 'Falta enviar la factura';
+    else if(f.length) falta = 'Falta completar procesos';
+    else falta = 'Lista para CERRAR';
+  }
+  return `
+    <div class="op-t-card" onclick="openOrdenProduccion('${it.id}')">
+      <div style="display:flex; justify-content:space-between; gap:6px;">
+        <span class="op-t-num">${tieneOP && op.numero ? '#'+String(op.numero).padStart(3,'0') : 'SIN OP'}</span>
+        ${tipoClienteTag(it)}
+      </div>
+      <div class="op-t-cli">${it.cliente}</div>
+      ${it.descripcion ? `<div class="op-t-desc">${it.descripcion}</div>` : ''}
+      ${tieneOP ? `<div class="op-progress-track"><div class="op-progress-fill" style="width:${pct}%"></div></div>
+        <div class="op-t-info">${completados} de ${total} procesos (${pct}%)${op.fechaEntrega ? ' &middot; Entrega ' + fmtDate(op.fechaEntrega) : ''}</div>` : ''}
+      ${it.pausado ? `<div class="op-t-info">${pausaIcon(it)} ${pausaLabel(it)}</div>` : ''}
+      ${suplidorActivo(it) ? `<div class="op-t-info">&#128666; ${suplidorTexto(it)}</div>` : ''}
+      ${alerta}${falta ? `<div class="op-t-falta" ${falta==='Lista para CERRAR' ? 'style="color:#0a7a3a;"' : ''}>${falta}</div>` : ''}
+      ${!tieneOP ? `<div class="op-t-btns"><button class="btn-primary" style="flex:1; margin:0; padding:7px 8px; font-size:11px;" onclick="event.stopPropagation(); openOrdenProduccion('${it.id}')">CREAR OP</button><button class="btn-ghost" onclick="marcarOpNoAplica('${it.id}', event)">N/A</button></div>` : ''}
+    </div>`;
+}
 function renderOrdenes(base){
   const elegibles = ordenesElegibles(base);
   const conOP = elegibles.filter(it=>opTieneContenido(it.ordenProduccion));
-  const archivadas = conOP.filter(it=>opEstaArchivada(it));
-  const completadas = conOP.filter(it=>!opEstaArchivada(it) && opEstaCompletada(it));
-  const activas = conOP.filter(it=>!opEstaCompletada(it));
-  const sinOP = elegibles.filter(it=>!opTieneContenido(it.ordenProduccion));
+  const archivadas = conOP.filter(it=>opEstaArchivada(it) || it.archivado);
+  const abiertas = elegibles.filter(it=>!archivadas.includes(it));
+  if(ordenesSubView!=='archivadas') ordenesSubView = 'tablero';
 
   const subtabsHtml = `<div class="subtabs">
-    <button class="subtab ${ordenesSubView==='activas'?'active':''}" onclick="setOrdenesSubView('activas')">Ordenes activas (${activas.length + sinOP.length})</button>
-    <button class="subtab ${ordenesSubView==='completadas'?'active':''}" onclick="setOrdenesSubView('completadas')">Ordenes Completadas (${completadas.length})</button>
+    <button class="subtab ${ordenesSubView==='tablero'?'active':''}" onclick="setOrdenesSubView('tablero')">Tablero de OP (${abiertas.length})</button>
     <button class="subtab ${ordenesSubView==='archivadas'?'active':''}" onclick="setOrdenesSubView('archivadas')">&#128230; Archivadas (${archivadas.length})</button>
   </div>`;
-
-  let lista;
-  if(ordenesSubView==='completadas'){
-    lista = completadas;
-    if(!lista.length) return subtabsHtml + '<div class="empty-state"><div class="big">Aun no hay ordenes completadas</div>Una orden pasa aqui sola cuando todos sus procesos llegan al 100%.</div>';
-  } else if(ordenesSubView==='archivadas'){
-    lista = archivadas;
-    if(!lista.length) return subtabsHtml + '<div class="empty-state"><div class="big">Aun no hay ordenes archivadas</div>Usa Archivar OP en una orden completada para limpiar la lista de Completadas.</div>';
-  } else {
-    lista = [...sinOP, ...activas];
-    if(!lista.length) return subtabsHtml + '<div class="empty-state"><div class="big">No hay ordenes de produccion todavia</div>Entra a la ficha de un proyecto en produccion y crea su Orden ahi, o marca N/A si no aplica.</div>';
-  }
   const numOP = it => (it.ordenProduccion && it.ordenProduccion.numero) ? Number(it.ordenProduccion.numero) : Infinity;
-  const ordenados = [...lista].sort((a,b)=>{
+  const porNumero = lista => [...lista].sort((a,b)=>{
     const na = numOP(a), nb = numOP(b);
     if(na !== nb) return na===Infinity ? 1 : nb===Infinity ? -1 : na-nb;
     return sortActive([a,b])[0]===a ? -1 : 1;
   });
-  return subtabsHtml + `<div class="op-grid">${ordenados.map(it=>opCardHtml(it)).join('')}</div>`;
+
+  if(ordenesSubView==='archivadas'){
+    if(!archivadas.length) return subtabsHtml + '<div class="empty-state"><div class="big">Aun no hay ordenes archivadas</div>Cuando cierres una OP con CERRAR ESTA OP, queda aqui.</div>';
+    return subtabsHtml + `<div class="op-grid">${porNumero(archivadas).map(it=>opCardHtml(it)).join('')}</div>`;
+  }
+  if(!abiertas.length) return subtabsHtml + '<div class="empty-state"><div class="big">No hay ordenes de produccion abiertas</div>Los proyectos Corporativos aparecen aqui solos al aprobarse. Para uno Counter, pulsa CREAR OP en su ficha.</div>';
+  const cerrado = it => CERRADOS.includes(it.estado);
+  const cols = [
+    { t:'Por crear OP', k:'pendiente', f: it=>!opTieneContenido(it.ordenProduccion) },
+    { t:'En producción', k:'encurso', f: it=>opTieneContenido(it.ordenProduccion) && !it.pausado && !cerrado(it) && it.estado!=='Listo para entrega' },
+    { t:'Pausadas', k:'pendiente', f: it=>opTieneContenido(it.ordenProduccion) && it.pausado && !cerrado(it) },
+    { t:'Listo para entrega', k:'completado', f: it=>opTieneContenido(it.ordenProduccion) && !it.pausado && !cerrado(it) && it.estado==='Listo para entrega' },
+    { t:'Entregada: facturar / cerrar', k:'completado', f: it=>opTieneContenido(it.ordenProduccion) && cerrado(it) }
+  ];
+  const html = cols.map(c=>{
+    const lista = porNumero(abiertas.filter(c.f));
+    return `<div class="col phase-${c.k}">
+      <div class="col-head"><span class="col-title">${c.t}</span><span class="col-count">${lista.length}</span></div>
+      <div class="col-body">${lista.length ? lista.map(opTableroCardHtml).join('') : '<div class="col-empty">Vacio</div>'}</div>
+    </div>`;
+  }).join('');
+  return subtabsHtml + `<div class="op-board">${html}</div>`;
 }
 function printOrdenProduccion(){
   const it = items.find(i=>i.id===opItemId);
@@ -2892,7 +2986,7 @@ function renderPanorama(activos){
   const faltaFacturar = activos.filter(it=>CERRADOS.includes(it.estado) && it.tipoCliente==='corporativa' && !it.facturado);
   const facturasSinEnviar = activos.filter(it=>it.tipoCliente==='corporativa' && it.facturado && !it.facturaEnviada);
   const pendientesCotizar = activos.filter(it=>it.estado==='Por cotizar');
-  const pendientesPago = activos.filter(it=>it.pendientePago || it.estado===ESTADO_PENDIENTE_PAGO);
+  const pendientesPago = activos.filter(it=>it.estado===ESTADO_PENDIENTE_PAGO);
 
   const sortByDias = list => [...list].sort((a,b)=>daysSince(b.fechaRecibido)-daysSince(a.fechaRecibido));
 
@@ -2980,7 +3074,7 @@ function desarchivarProyecto(id, ev){
 }
 
 function proyectosRezagados(){
-  const UMBRAL_DIAS = 5;
+  const UMBRAL_DIAS = 7;   // aviso antes de crear algo nuevo: 7+ dias sin moverse
   return items.filter(it=>{
     if(it.archivado || it.pausado) return false;
     if(CERRADOS.includes(it.estado) || it.estado===ESTADO_RECHAZADO) return false;
@@ -3193,14 +3287,11 @@ function toggleFechaPagoVisible(){
 function handleEstadoSelectChange(){
   const v = document.getElementById('f-estado').value;
   const pago = document.getElementById('f-pago-contado');
-  const pend = document.getElementById('f-pendiente-pago');
   if(v==='__PAGADO__'){
-    pago.checked = true; pend.checked = false;
+    pago.checked = true;
     if(!document.getElementById('f-fecha-pago').value) document.getElementById('f-fecha-pago').value = todayStr();
-  } else if(v===ESTADO_PENDIENTE_PAGO){
-    pend.checked = true; pago.checked = false;
-  } else if(v==='Entregado'){
-    pend.checked = false; pago.checked = false;
+  } else if(v===ESTADO_PENDIENTE_PAGO || v==='Entregado'){
+    pago.checked = false;
   }
   toggleFechaPagoVisible();
 }
@@ -3208,10 +3299,9 @@ function syncEstadoSelectConPago(){
   const estSel = document.getElementById('f-estado');
   if(!estSel || !estSel.querySelector('option[value="__PAGADO__"]')) return;
   const pago = document.getElementById('f-pago-contado').checked;
-  const pend = document.getElementById('f-pendiente-pago').checked;
   const cerrado = ['Entregado','__PAGADO__',ESTADO_PENDIENTE_PAGO].includes(estSel.value);
   if(!cerrado) return;
-  estSel.value = pago ? '__PAGADO__' : (pend ? ESTADO_PENDIENTE_PAGO : 'Entregado');
+  estSel.value = pago ? '__PAGADO__' : (estSel.value==='__PAGADO__' ? 'Entregado' : estSel.value);
   if(pago && !document.getElementById('f-fecha-pago').value) document.getElementById('f-fecha-pago').value = todayStr();
 }
 function restaurarLayoutFechasNormal(){
@@ -3223,7 +3313,10 @@ function restaurarLayoutFechasNormal(){
 }
 function aplicarBloqueoOP(it){
   const lock = !!(it && controlaOP(it));
-  ['f-estado','f-fecha-entrega','btn-cerrar-proyecto','f-pendiente-pago'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = lock; });
+  ['f-estado','f-fecha-entrega','btn-cerrar-proyecto'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = lock; });
+  ['field-facturado-line','field-fecha-facturado-line','field-pago-contado-line','field-fecha-pago-line'].forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.toggle('op-manda-oculto', lock); });
+  const bop = document.getElementById('btn-crear-op');
+  if(bop) bop.innerHTML = '&#127981; ' + ((it && opTieneContenido(it.ordenProduccion)) ? 'ABRIR OP' : 'CREAR OP');
   const av = document.getElementById('aviso-op-controla'); if(av) av.style.display = lock ? 'flex' : 'none';
 }
 function openModal(prefillId){
@@ -3259,8 +3352,6 @@ function openModal(prefillId){
     document.getElementById('f-pago-contado').checked = !!it.pagoContado;
     document.getElementById('f-pago-contado-fecha').textContent = it.fechaPagoContado ? ('Desde '+fmtDate(it.fechaPagoContado)) : '';
     document.getElementById('f-fecha-pago').value = it.fechaPagoContado||'';
-    document.getElementById('f-pendiente-pago').checked = !!it.pendientePago;
-    document.getElementById('f-pendiente-pago-fecha').textContent = it.fechaPendientePago ? ('Desde '+fmtDate(it.fechaPendientePago)) : '';
     actualizarCamposPorTipoCliente();
     abonosTmp = JSON.parse(JSON.stringify(it.abonos||[]));
     document.getElementById('f-abono-monto').value=''; document.getElementById('f-abono-fecha').value='';
@@ -3311,8 +3402,6 @@ function openModal(prefillId){
     document.getElementById('f-pago-contado').checked = false;
     document.getElementById('f-pago-contado-fecha').textContent = '';
     document.getElementById('f-fecha-pago').value = '';
-    document.getElementById('f-pendiente-pago').checked = false;
-    document.getElementById('f-pendiente-pago-fecha').textContent = '';
     abonosTmp = []; renderAbonosModal();
     actualizarCamposPorTipoCliente();
     actualizarNotaOrigen();
@@ -3368,7 +3457,7 @@ async function saveModal(){
     let nuevoEstadoElegido = document.getElementById('f-estado').value;
     {   // si el proyecto va a pasar a Entregado / Pendiente de pago, se confirma la fecha de entrega
       const destino = nuevoEstadoElegido==='__PAGADO__' ? 'Entregado' : nuevoEstadoElegido;
-      const iraCerrado = CERRADOS.includes(destino) || (document.getElementById('f-pendiente-pago').checked && !it.pendientePago);
+      const iraCerrado = CERRADOS.includes(destino);
       if(iraCerrado && !CERRADOS.includes(prevEstado)){
         const feActual = document.getElementById('f-fecha-entrega').value;
         if(_cierreConfirmado && feActual){ _cierreConfirmado = false; }
@@ -3379,29 +3468,25 @@ async function saveModal(){
         }
       }
     }
-    const facturadoNuevo = document.getElementById('f-facturado').checked;
-    let pagoContadoNuevo = document.getElementById('f-pago-contado').checked;
-    let pendientePagoNuevo = document.getElementById('f-pendiente-pago').checked;
-    if(nuevoEstadoElegido==='__PAGADO__'){ nuevoEstadoElegido = 'Entregado'; pagoContadoNuevo = true; pendientePagoNuevo = false; }
-    if(pagoContadoNuevo && pendientePagoNuevo){
-      if(!it.pagoContado){ pendientePagoNuevo = false; } else { pagoContadoNuevo = false; }
-    }
-    // Pendiente de pago es un estado: la casilla y el estado se mantienen sincronizados
+    // Si el proyecto tiene OP, la facturación y el pago se manejan en la OP: aquí no se tocan
+    const opManda = controlaOP(it);
+    const facturadoNuevo = opManda ? !!it.facturado : document.getElementById('f-facturado').checked;
+    let pagoContadoNuevo = opManda ? !!it.pagoContado : document.getElementById('f-pago-contado').checked;
+    if(nuevoEstadoElegido==='__PAGADO__'){ nuevoEstadoElegido = 'Entregado'; pagoContadoNuevo = true; }
+    // Pendiente de pago es un estado (ya no hay casilla aparte)
     let estadoPreferido = nuevoEstadoElegido;
-    if(prevEstado===ESTADO_PENDIENTE_PAGO && nuevoEstadoElegido===ESTADO_PENDIENTE_PAGO && !pendientePagoNuevo) estadoPreferido = 'Entregado';
-    else if(pendientePagoNuevo && !pagoContadoNuevo && !it.pendientePago) estadoPreferido = ESTADO_PENDIENTE_PAGO;
     if(pagoContadoNuevo && estadoPreferido===ESTADO_PENDIENTE_PAGO) estadoPreferido = 'Entregado';
     Object.assign(it, base);
 
-    const fechaFacturadoManual = document.getElementById('f-fecha-facturado').value;
+    const fechaFacturadoManual = opManda ? '' : document.getElementById('f-fecha-facturado').value;
     if(facturadoNuevo){ it.fechaFacturado = fechaFacturadoManual || it.fechaFacturado || todayStr(); }
     else { it.fechaFacturado = null; }
     it.facturado = facturadoNuevo;
-    const enviadaNueva = facturadoNuevo && document.getElementById('f-factura-enviada').checked;
+    const enviadaNueva = facturadoNuevo && (opManda ? !!it.facturaEnviada : document.getElementById('f-factura-enviada').checked);
     it.facturaEnviada = enviadaNueva;
-    it.fechaFacturaEnviada = enviadaNueva ? (document.getElementById('f-fecha-factura-enviada').value || it.fechaFacturaEnviada || todayStr()) : null;
+    it.fechaFacturaEnviada = enviadaNueva ? ((opManda ? '' : document.getElementById('f-fecha-factura-enviada').value) || it.fechaFacturaEnviada || todayStr()) : null;
 
-    const fechaPagoManual = document.getElementById('f-fecha-pago').value;
+    const fechaPagoManual = opManda ? '' : document.getElementById('f-fecha-pago').value;
     if(pagoContadoNuevo && !it.pagoContado){ it.fechaPagoContado = fechaPagoManual || todayStr(); }
     else if(pagoContadoNuevo && it.pagoContado && fechaPagoManual){ it.fechaPagoContado = fechaPagoManual; }
     if(!pagoContadoNuevo){ it.fechaPagoContado = null; }
@@ -3416,7 +3501,6 @@ async function saveModal(){
       finalEstado = 'En proceso';
     }
     applyEstadoTransition(it, finalEstado);
-    if(!pendientePagoNuevo && finalEstado!==ESTADO_PENDIENTE_PAGO){ it.pendientePago = false; it.fechaPendientePago = null; }
     const fechaEntregaManual = document.getElementById('f-fecha-entrega').value;
     if(!CERRADOS.includes(it.estado)){
       it.fechaCerrado = null;
@@ -3433,10 +3517,7 @@ async function saveModal(){
     let estadoInicial = origen==='cotizacion' ? 'Por cotizar' : 'Pendiente';
     const facturadoInicial = document.getElementById('f-facturado').checked;
     let pagoContadoInicial = document.getElementById('f-pago-contado').checked;
-    let pendientePagoInicial = document.getElementById('f-pendiente-pago').checked;
-    if(pagoContadoInicial && pendientePagoInicial){ pendientePagoInicial = false; }
-    if(pendientePagoInicial){ estadoInicial = ESTADO_PENDIENTE_PAGO; }
-    const fechaEntregaInicial = document.getElementById('f-fecha-entrega').value || (pendientePagoInicial ? todayStr() : null);
+    const fechaEntregaInicial = document.getElementById('f-fecha-entrega').value || null;
     const fechaPagoInicial = document.getElementById('f-fecha-pago').value || null;
     items.push(Object.assign({}, base, {
       id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
@@ -3446,11 +3527,9 @@ async function saveModal(){
       facturado: facturadoInicial,
       facturaEnviada: false, fechaFacturaEnviada: null,
       pagoContado: pagoContadoInicial,
-      pendientePago: pendientePagoInicial,
       archivado: false,
       fechaFacturado: facturadoInicial ? todayStr() : null,
       fechaPagoContado: pagoContadoInicial ? (fechaPagoInicial || todayStr()) : null,
-      fechaPendientePago: pendientePagoInicial ? todayStr() : null,
       historial: [{estado: estadoInicial, ts: new Date().toISOString()}]
     }));
   }
@@ -3485,7 +3564,7 @@ function duplicarDesdeModal(){
     fechaCotizado: null, fechaAprobado: null, fechaCerrado: null,
     estado: estadoInicial, archivado: false,
     facturado: false, fechaFacturado: null, facturaEnviada: false, fechaFacturaEnviada: null, pagoContado: false, fechaPagoContado: null,
-    pendientePago: false, fechaPendientePago: null, abonos: [],
+    abonos: [],
     historial: [{estado: estadoInicial, ts: new Date().toISOString()}]
   };
   if(orig.ordenProduccion && opTieneContenido(orig.ordenProduccion)){
@@ -3805,7 +3884,7 @@ function isCriticalAlert(it){
   if(CERRADOS.includes(it.estado) || it.estado===ESTADO_RECHAZADO || it.archivado || it.pausado) return false;
   const vencido = it.fechaLimite && todayStr() > it.fechaLimite;
   if(suplidorActivo(it)) return !!vencido || suplidorVencido(it);   // con suplidor al día: no cuenta como atrasado
-  const atrasadoGeneral = daysSince(it.fechaRecibido) > 5;
+  const atrasadoGeneral = daysSince(it.fechaRecibido) > 7;
   return vencido || atrasadoGeneral;
 }
 function puedePausar(it){ return phaseKeyOf(it.estado)==='encurso' || it.estado==='Enviada' || it.estado==='Listo para entrega' || it.estado==='Aprobado'; }
@@ -4848,7 +4927,7 @@ function render(){
   document.getElementById('count-activos').textContent = items.filter(i=>!i.archivado && !i.papelera && !ESTADOS_COTIZACION.includes(i.estado)).length;
   document.getElementById('count-cotizaciones').textContent = items.filter(i=>!i.archivado && !i.papelera && i.origen==='cotizacion' && ESTADOS_COTIZACION.includes(i.estado)).length;
   document.getElementById('count-archivo').textContent = items.filter(i=>i.archivado && !i.papelera).length;
-  document.getElementById('count-ordenes').textContent = ordenesElegibles(items).length;
+  document.getElementById('count-ordenes').textContent = ordenesElegibles(items).filter(it=>!(opTieneContenido(it.ordenProduccion) && (opEstaArchivada(it) || it.archivado))).length;
   const panoramaIds = new Set();
   items.filter(it=>!it.archivado && !it.papelera).forEach(it=>{
     if(getAlert(it)==='atencion') panoramaIds.add(it.id);
@@ -4858,7 +4937,7 @@ function render(){
     if(CERRADOS.includes(it.estado) && it.tipoCliente==='corporativa' && !it.facturado) panoramaIds.add(it.id);
     if(it.tipoCliente==='corporativa' && it.facturado && !it.facturaEnviada) panoramaIds.add(it.id);
     if(it.estado==='Por cotizar') panoramaIds.add(it.id);
-    if(it.pendientePago || it.estado===ESTADO_PENDIENTE_PAGO) panoramaIds.add(it.id);
+    if(it.estado===ESTADO_PENDIENTE_PAGO) panoramaIds.add(it.id);
   });
   document.getElementById('count-panorama').textContent = panoramaIds.size;
   document.getElementById('count-listado').textContent = items.filter(i=>!i.archivado && !i.papelera).length;

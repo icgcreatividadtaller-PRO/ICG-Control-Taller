@@ -3076,7 +3076,7 @@ function desarchivarProyecto(id, ev){
 function proyectosRezagados(){
   const UMBRAL_DIAS = 7;   // aviso antes de crear algo nuevo: 7+ dias sin moverse
   return items.filter(it=>{
-    if(it.archivado || it.pausado) return false;
+    if(it.papelera || it.archivado || it.pausado) return false;
     if(CERRADOS.includes(it.estado) || it.estado===ESTADO_RECHAZADO) return false;
     const vencido = it.fechaLimite && todayStr() > it.fechaLimite;
     if(suplidorActivo(it)) return !!vencido || suplidorVencido(it);
@@ -4255,10 +4255,10 @@ function toggleResumenDiarioDrilldown(tipo){
 function closeResumenDiario(){ document.getElementById('overlay-resumen-diario').classList.remove('open'); }
 function renderResumenDiario(){
   const hoy = todayStr();
-  const registradosList = items.filter(it=>it.fechaRecibido===hoy);
-  const cotizadosList = items.filter(it=>it.fechaCotizado===hoy);
-  const aprobadosList = items.filter(it=>fechaAprobadoEf(it)===hoy);
-  const entregadosList = items.filter(it=>fechaEntregaEf(it)===hoy);
+  const registradosList = items.filter(it=>!it.papelera && it.fechaRecibido===hoy);
+  const cotizadosList = items.filter(it=>!it.papelera && it.fechaCotizado===hoy);
+  const aprobadosList = items.filter(it=>!it.papelera && fechaAprobadoEf(it)===hoy);
+  const entregadosList = items.filter(it=>!it.papelera && fechaEntregaEf(it)===hoy);
   const registrados = registradosList.length;
   const cotizados = cotizadosList.length;
   const aprobados = aprobadosList.length;
@@ -4274,6 +4274,15 @@ function renderResumenDiario(){
       if(isTodayLocal(h.ts)) eventos.push({id:it.id, cliente:it.cliente, descripcion:it.descripcion||'', estado:estadoTxt(h.estado, it), estadoRaw:h.estado, ts:h.ts});
     });
   });
+  // Un solo registro por proyecto: se queda con el ultimo movimiento del dia y cuenta cuantos hubo
+  const porProyecto = new Map();
+  eventos.forEach(e=>{
+    const prev = porProyecto.get(e.id);
+    if(!prev){ porProyecto.set(e.id, Object.assign({}, e, {n:1})); return; }
+    prev.n++;
+    if(new Date(e.ts) > new Date(prev.ts)){ const n = prev.n; Object.assign(prev, e, {n}); }
+  });
+  eventos = [...porProyecto.values()];
   eventos.sort((a,b)=> new Date(b.ts) - new Date(a.ts));
 
   const listasDiario = {registrados:registradosList, cotizados:cotizadosList, aprobados:aprobadosList, entregados:entregadosList, facturado:facturadosHoy};
@@ -4316,8 +4325,9 @@ function renderResumenDiario(){
           ${e.descripcion ? `<span style="display:block; font-size:11px; color:var(--ink-2); font-weight:500; margin-top:2px;">${e.descripcion}</span>` : ''}
         </span>
         <span class="pill ${pillClassFor(e.estadoRaw)}">${e.estado}</span>
+        ${e.n>1 ? `<span style="font-size:10px; color:var(--ink-3); font-weight:700; margin-left:6px; white-space:nowrap;">${e.n} mov.</span>` : ''}
       </div>`).join('')
-    : '<div class="empty-state"><div class="big">Nada registrado hoy todavia</div>Cada movimiento que hagas va apareciendo aqui.</div>'}
+    : '<div class="empty-state"><div class="big">Nada registrado hoy todavia</div>Cada proyecto que muevas aparece aqui una sola vez, con su ultimo movimiento.</div>'}
   `;
 }
 
@@ -4754,9 +4764,9 @@ function renderResumen(){
   const mondayDs = toDs(monday), sundayDs = toDs(sunday);
   const inRange = ds => ds && ds>=mondayDs && ds<=sundayDs;
 
-  const cotizadosList = items.filter(it=>inRange(it.fechaCotizado));
-  const aprobadosList = items.filter(it=>inRange(fechaAprobadoEf(it)));
-  const cerradosList = items.filter(it=>inRange(fechaEntregaEf(it)));
+  const cotizadosList = items.filter(it=>!it.papelera && inRange(it.fechaCotizado));
+  const aprobadosList = items.filter(it=>!it.papelera && inRange(fechaAprobadoEf(it)));
+  const cerradosList = items.filter(it=>!it.papelera && inRange(fechaEntregaEf(it)));
   const facturadoList = facturadoEnRango(mondayDs, sundayDs).lista;
   const cotizados = cotizadosList.length;
   const aprobados = aprobadosList.length;
@@ -4853,9 +4863,9 @@ function renderResumenMensual(){
   const firstDs = toDs(first), lastDs = toDs(last);
   const inRange = ds => ds && ds>=firstDs && ds<=lastDs;
 
-  const cotizadosList = items.filter(it=>inRange(it.fechaCotizado));
-  const aprobadosList = items.filter(it=>inRange(fechaAprobadoEf(it)));
-  const cerradosList = items.filter(it=>inRange(fechaEntregaEf(it)));
+  const cotizadosList = items.filter(it=>!it.papelera && inRange(it.fechaCotizado));
+  const aprobadosList = items.filter(it=>!it.papelera && inRange(fechaAprobadoEf(it)));
+  const cerradosList = items.filter(it=>!it.papelera && inRange(fechaEntregaEf(it)));
   const facturadoList = facturadoEnRango(firstDs, lastDs).lista;
   const opCompletadasList = items.filter(it=>!it.papelera && opTieneContenido(it.ordenProduccion) && opEstaCompletada(it) && inRange(opFechaCompletada(it)));
   const cotizados = cotizadosList.length;

@@ -661,6 +661,7 @@
   import {
     getAuth,
     signInWithEmailAndPassword,
+    sendPasswordResetEmail,
     signOut,
     onAuthStateChanged
   } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -680,7 +681,7 @@
     // que bloquean el WebSocket normal: detecta el fallo y cambia sola a long-polling.
     const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
     const auth = getAuth(app);
-    window.__firebaseReadyResolve({ db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, onSnapshot, auth, signInWithEmailAndPassword, signOut, onAuthStateChanged });
+    window.__firebaseReadyResolve({ db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch, onSnapshot, auth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged });
   }catch(e){
     console.error('No se pudo inicializar Firebase, se usara solo localStorage', e);
   }
@@ -706,6 +707,7 @@
       </div>
       <div class="login-error" id="login-error"></div>
       <button class="btn-primary login-btn" id="login-submit" onclick="handleLogin()">Entrar</button>
+      <div style="text-align:center; margin-top:12px;"><a href="#" id="login-olvide" onclick="handleOlvideContrasena(); return false;" style="color:var(--brand); font-size:12.5px; font-weight:700; text-transform:none;">¿Olvidaste tu contraseña?</a></div>
     </div>
   </div>
 </div>
@@ -1632,6 +1634,26 @@ async function handleLogin(){
     errEl.classList.add('show');
     btn.disabled = false;
     btn.textContent = 'Entrar';
+  }
+}
+async function handleOlvideContrasena(){
+  const email = document.getElementById('login-email').value.trim();
+  const errEl = document.getElementById('login-error');
+  errEl.classList.remove('show'); errEl.style.color = '';
+  if(!email){
+    errEl.textContent = 'Escribe tu correo arriba y vuelve a pulsar "¿Olvidaste tu contraseña?".';
+    errEl.classList.add('show');
+    return;
+  }
+  try{
+    const fs = await getFirestoreHelpers();
+    await fs.sendPasswordResetEmail(fs.auth, email);
+    errEl.textContent = 'Listo. Te enviamos un correo a ' + email + ' para crear una contraseña nueva. Si no lo ves, revisa Spam o Correo no deseado.';
+    errEl.style.color = '#0a7a3a';
+    errEl.classList.add('show');
+  }catch(e){
+    errEl.textContent = (e && e.code==='auth/invalid-email') ? 'Ese correo no es válido.' : 'No se pudo enviar el correo. Revisa que el correo esté bien escrito e inténtalo de nuevo.';
+    errEl.classList.add('show');
   }
 }
 async function handleLogout(){

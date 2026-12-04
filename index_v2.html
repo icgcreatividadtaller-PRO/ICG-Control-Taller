@@ -904,6 +904,11 @@
       <div class="field">
         <label>Categoria (Proyecto)</label>
         <select id="f-categoria" onchange="handleCategoriaChange(this)"></select>
+        <div id="f-categoria-hint" style="display:none; font-size:11.5px; font-weight:700; color:#B0003A; text-transform:none; margin-top:4px;"></div>
+      </div>
+      <div class="field" id="f-subcategoria-field">
+        <label>Subcategoría (opcional)</label>
+        <select id="f-subcategoria"></select>
       </div>
       <div class="field">
         <label>Prioridad</label>
@@ -1268,6 +1273,16 @@ const ESTADO_PENDIENTE_PAGO = 'Pendiente de pago';
 const CERRADOS = ['Entregado', ESTADO_PENDIENTE_PAGO];
 // Las 5 categorías oficiales (identidad de marca): lo que se lleva el cliente. Una sola por proyecto.
 const CATEGORIAS_BASE = ['Letreros','Impresión','Rotulación','Señalización','Servicios','Personalización'];
+// Subcategorías (opcionales): cada categoría principal tiene las suyas
+const SUBCATEGORIAS = {
+  'Letreros': ['Letras corpóreas','Letreros en acrílico','Sintra / PVC','Vinil','Rótulos de fachada','Habladores y exhibidores'],
+  'Impresión': ['Offset (talonarios, tarjetas, volantes)','Digital','Gran formato (lonas, banners)','Stickers y etiquetas'],
+  'Rotulación': ['Vehículos','Vidrios','Paredes'],
+  'Señalización': ['Interior','Exterior','Seguridad / evacuación','Placas'],
+  'Servicios': ['Corte láser','Corte de vinil','Diseño gráfico','Instalación'],
+  'Personalización': ['Sellos','Material promocional']
+};
+function catLabel(it){ return (it.categoria||'-') + (it.subcategoria ? ' · ' + it.subcategoria : ''); }
 const CATEGORIA_A_TIPO_OP = {'Letreros':'letreros','Impresión':'impresion','Rotulación':'rotulacion','Señalización':'senalizacion','Servicios':'servicios','Personalización':'personalizacion'};
 // Categorías antiguas con destino claro; las demás quedan "por asignar" para que las elijas tú
 const CATEGORIAS_MIGRACION = {'Offset':'Impresión','Digital':'Impresión','Stickers':'Impresión','Rotulación':'Rotulación','Láser':'Servicios','Vinil Cortado':'Servicios'};
@@ -1838,7 +1853,7 @@ function editarMetas(){
   saveMetas();
   renderResumen();
 }
-const MIGRACION_VERSION = 1;
+const MIGRACION_VERSION = 2;
 // La limpieza de datos viejos corre UNA sola vez (se recuerda la version en el almacenamiento), no en cada carga.
 async function migrarUnaVez(){
   asegurarTiposOP();
@@ -1921,6 +1936,8 @@ function migrarNombresDeEstado(){
       }
     }
     if(it.pendientePago){ if(it.estado==='Entregado') it.estado = ESTADO_PENDIENTE_PAGO; delete it.pendientePago; cambiado = true; }   // la casilla aparte ya no existe: el estado es la unica fuente
+    // 'Letras corpóreas' ahora es una subcategoría de Letreros
+    if(it.categoria && it.categoria.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()==='letras corporeas'){ it.categoria = 'Letreros'; it.subcategoria = 'Letras corpóreas'; cambiado = true; }
     if('categoriaAnterior' in it){ delete it.categoriaAnterior; cambiado = true; }
     if(it.adjuntos){ delete it.adjuntos; cambiado = true; }
     if(it.fotoFinal){ delete it.fotoFinal; cambiado = true; }
@@ -1953,12 +1970,24 @@ function allCategorias(){
 }
 function buildCategoriaSelect(selected){
   const sel = document.getElementById('f-categoria');
+  const hint = document.getElementById('f-categoria-hint');
   const anterior = selected && !CATEGORIAS_BASE.includes(selected);
-  sel.innerHTML = `<option value="" ${!selected?'selected':''}>Elegir categoría...</option>`
-    + CATEGORIAS_BASE.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('')
-    + (anterior ? `<option value="${selected}" selected>${selected} (antigua: elige una nueva)</option>` : '');
+  // Si el proyecto trae una categoria que ya no existe, se deja en "Elegir categoría..." y se avisa cual era
+  sel.innerHTML = `<option value="" selected>Elegir categoría...</option>`.replace(' selected', (selected && !anterior) ? '' : ' selected')
+    + CATEGORIAS_BASE.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
+  if(hint){
+    if(anterior){ hint.textContent = 'Categoría anterior: ' + selected + '. Elige una de la lista.'; hint.style.display = ''; }
+    else { hint.textContent = ''; hint.style.display = 'none'; }
+  }
 }
-function handleCategoriaChange(sel){ /* categorías fijas: ya no se agregan nuevas */ }
+function buildSubcategoriaSelect(categoria, selected){
+  const sel = document.getElementById('f-subcategoria'); const box = document.getElementById('f-subcategoria-field');
+  if(!sel) return;
+  const lista = SUBCATEGORIAS[categoria] || [];
+  box.style.display = lista.length ? '' : 'none';
+  sel.innerHTML = '<option value="">Sin subcategoría</option>' + lista.map(c=>`<option value="${c}" ${c===selected?'selected':''}>${c}</option>`).join('');
+}
+function handleCategoriaChange(sel){ buildSubcategoriaSelect(sel.value, ''); }
 function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
 async function saveItems(){
   localStorage.setItem('taller_taller-items', JSON.stringify(items));
@@ -2856,7 +2885,7 @@ function opCardHtml(it){
           ${it.archivado ? '<span class="cat-tag" style="white-space:nowrap;">Proyecto archivado</span>' : ''}
         </div>
         <div class="op-card-head-row">
-          <span class="cat-tag">${it.categoria||'-'}</span>
+          <span class="cat-tag">${catLabel(it)}</span>
           ${op && op.tipo && tipoLabel(op.tipo)!==it.categoria ? `<span class="cat-tag">${op.tipo==='otros' && op.categoriaOtros ? 'Otros — '+op.categoriaOtros : tipoLabel(op.tipo)}</span>` : ''}
         </div>
       </div>
@@ -2999,7 +3028,7 @@ function printOrdenProduccion(){
   document.getElementById('print-area').innerHTML = `
     <div class="print-title">Orden de Producción &mdash; ${it.cliente}</div>
     <div class="print-row"><b>Proyecto</b><span>${it.descripcion||'-'}</span></div>
-    <div class="print-row"><b>Categoría</b><span>${it.categoria||'-'}</span></div>
+    <div class="print-row"><b>Categoría</b><span>${catLabel(it)}</span></div>
     ${areaLabel ? `<div class="print-row"><b>Área</b><span>${areaLabel}</span></div>` : ''}
     <div class="print-row"><b>Materiales</b><span>${materiales.join(', ')||'-'}</span></div>
     <div class="print-row"><b>Notas de materiales</b><span>${document.getElementById('op-materiales-notas').value||'-'}</span></div>
@@ -3021,7 +3050,7 @@ function panoramaRowHtml(it, extraInfo){
     <div class="archive-row" style="cursor:pointer;" onclick="openModal('${it.id}')">
       <span class="pill ${pillClassFor(it.estado)}">${it.estado}</span>
       ${tipoClienteTag(it)}
-      <span class="cat-tag">${it.categoria||'-'}</span>
+      <span class="cat-tag">${catLabel(it)}</span>
       <b>${it.cliente}</b>
       <span class="archive-desc">${it.descripcion||''}</span>
       <span class="archive-date">${extraInfo}</span>
@@ -3098,7 +3127,7 @@ function renderListado(lista){
         <td class="num col-m-ocultar">${folioMap.get(it.id)}</td>
         <td class="col-m-ocultar">${fmtDate(it.fechaRecibido)}</td>
         <td>${it.cliente}</td>
-        <td>${it.descripcion||'-'}${it.categoria ? `<div><span class="cat-tag">${it.categoria}</span></div>` : ''}</td>
+        <td>${it.descripcion||'-'}${it.categoria ? `<div><span class="cat-tag">${catLabel(it)}</span></div>` : ''}</td>
         <td class="col-m-ocultar">${tipoClienteTag(it)}</td>
         <td>${estadoCelda}</td>
         <td onclick="event.stopPropagation()">${prioHtml(it)}</td>
@@ -3373,7 +3402,7 @@ function printFicha(){
   document.getElementById('print-area').innerHTML = `
     <div class="print-title">Ficha de proyecto &mdash; ${it.cliente}</div>
     <div class="print-row"><b>Estado actual</b><span>${it.estado}</span></div>
-    <div class="print-row"><b>Categoria</b><span>${it.categoria||'-'}</span></div>
+    <div class="print-row"><b>Categoria</b><span>${catLabel(it)}</span></div>
     <div class="print-row"><b>Origen</b><span>${it.origen==='cotizacion'?'Pide cotizacion':'Directo (sin cotizar)'}</span></div>
     <div class="print-row"><b>Tipo de Cliente</b><span>${it.tipoCliente==='counter'?'Counter':it.tipoCliente==='corporativa'?'Corporativo':'-'}</span></div>
     <div class="print-row"><b>Canal</b><span>${it.canal==='whatsapp'?'WhatsApp':it.canal==='correo'?'Correo':it.canal==='telefono'?'Telefono':'Personal'}</span></div>
@@ -3509,6 +3538,7 @@ function openModal(prefillId){
     document.getElementById('f-numero-oc').disabled = !it.tieneOC;
     document.getElementById('f-notas').value = it.notas||'';
     buildCategoriaSelect(it.categoria);
+    buildSubcategoriaSelect(CATEGORIAS_BASE.includes(it.categoria) ? it.categoria : '', it.subcategoria || '');
     const estSel = document.getElementById('f-estado');
     const opcionesEstado = esModalCotizacion() ? [...ESTADOS_COTIZACION, 'Aprobado', ESTADO_RECHAZADO] : estadoOptions(it.origen);
     const esPagadoAhora = it.estado==='Entregado' && !!it.pagoContado;
@@ -3556,7 +3586,7 @@ function openModal(prefillId){
     actualizarNotaOrigen();
     document.getElementById('f-numero-oc').disabled = true;
     catSel.value = 'Offset';
-    buildCategoriaSelect('');
+    buildCategoriaSelect(''); buildSubcategoriaSelect('', '');
     aplicarBloqueoOP(null);
     fieldEstado.style.display = 'none';
     btnDelete.style.display = 'none';
@@ -3589,6 +3619,7 @@ async function saveModal(){
     cliente,
     tipoCliente: tipoClienteVal,
     categoria: resolvedCategoria(),
+    subcategoria: (document.getElementById('f-subcategoria') ? document.getElementById('f-subcategoria').value : '') || '',
     prioridad: document.getElementById('f-prioridad').value,
     descripcion: document.getElementById('f-descripcion').value.trim(),
     monto: parseMontoInput(montoVal),
@@ -3706,7 +3737,7 @@ function duplicarDesdeModal(){
   const estadoInicial = esCot ? 'Por cotizar' : 'Pendiente';
   const copia = {
     id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
-    origen: orig.origen, cliente: orig.cliente, tipoCliente: orig.tipoCliente, categoria: orig.categoria,
+    origen: orig.origen, cliente: orig.cliente, tipoCliente: orig.tipoCliente, categoria: orig.categoria, subcategoria: orig.subcategoria||'',
     prioridad: orig.prioridad, descripcion: orig.descripcion, monto: orig.monto, canal: orig.canal,
     notas: orig.notas||'', tieneOC: false, numeroOC: '',
     fechaRecibido: hoy, fechaLimite: null, fechaUltimoCambio: hoy,
@@ -4175,7 +4206,7 @@ function cardHtml(it, orderNum){
       ${it.descripcion ? `<div class="card-desc">${it.descripcion}</div>` : ''}
       <div class="card-badges">
         ${it.tipoCliente ? tipoClienteTag(it) : ''}
-        <span class="cat-tag">${it.categoria||'Sin categoria'}</span>
+        <span class="cat-tag">${it.categoria ? catLabel(it) : 'Sin categoria'}</span>
         ${it.monto ? `<span class="money-tag">${formatMoney(it.monto)}</span>` : ''}
         ${it.tieneOC ? '<span class="tag oc-si">Con OC</span>' : ''}
         ${it.facturado
@@ -4221,7 +4252,7 @@ function cotizacionRechazadaRowHtml(it){
   return `
       <div class="archive-row">
         <span class="pill ${pillClassFor(it.estado)}">${estadoTxt(it.estado, it)}</span>
-        <span class="cat-tag">${it.categoria||'-'}</span>
+        <span class="cat-tag">${catLabel(it)}</span>
         <b>${it.cliente}</b>
         <span class="archive-desc">${it.descripcion||''}</span>
         ${it.monto ? `<span class="money-tag">${formatMoney(it.monto)}</span>` : ''}
@@ -4308,7 +4339,7 @@ function archiveRowHtml(it){
   return `
       <div class="archive-row">
         <span class="pill ${pillClassFor(it.estado)}">${it.estado}</span>
-        <span class="cat-tag">${it.categoria||'-'}</span>
+        <span class="cat-tag">${catLabel(it)}</span>
         <b>${it.cliente}</b>
         <span class="archive-desc">${it.descripcion||''}</span>
         ${it.monto ? `<span class="money-tag">${formatMoney(it.monto)}</span>` : ''}
@@ -4326,7 +4357,7 @@ function papeleraRowHtml(it){
   return `
       <div class="archive-row">
         <span class="pill ${pillClassFor(it.estado)}">${it.estado}</span>
-        <span class="cat-tag">${it.categoria||'-'}</span>
+        <span class="cat-tag">${catLabel(it)}</span>
         <b>${it.cliente}</b>
         <span class="archive-desc">${it.descripcion||''}</span>
         <span class="archive-date" style="color:var(--magenta); font-weight:700;">Se elimina en ${restantes}d</span>
@@ -4656,7 +4687,7 @@ function pronAuditoria(){
   vivos.forEach(it=>{
     const monto = Number(it.monto)||0;
     if(!ALL_ESTADOS.includes(it.estado)){ add('a_estado',it,'Estado: '+(it.estado||'vacío')); return; }
-    if(it.estado!==ESTADO_RECHAZADO && !CATEGORIAS_BASE.includes(it.categoria)) add('a_sincat',it, it.categoria ? 'Categoría antigua: '+it.categoria : 'Sin categoría');
+    if(it.estado!==ESTADO_RECHAZADO && !CATEGORIAS_BASE.includes(it.categoria)) add('a_sincat',it, it.categoria ? 'Categoría por actualizar: '+it.categoria : 'Sin categoría');
     if(esCot(it)) return;
     if(CERRADOS.includes(it.estado) && !it.fechaCerrado) add('a_sinentrega',it,'Entregado sin fecha de entrega');
     if(monto<=0) add('a_sinmonto',it,'');

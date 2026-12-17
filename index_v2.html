@@ -658,6 +658,34 @@
   .v2-card-d{font-size:15px; color:var(--ink-2); font-weight:600; text-transform:none; line-height:1.4;}
   .v2-card-go{align-self:flex-start; background:var(--yellow); color:var(--brand); border:none; font-family:inherit; font-weight:800; font-size:14px; padding:11px 26px; border-radius:30px; cursor:pointer; text-transform:uppercase; letter-spacing:.03em;}
   .v2-h{font-size:13px; font-weight:800; color:var(--brand); margin:6px 0 10px; letter-spacing:.03em;}
+  #overlay.modal-simple .mas-det{display:none !important;}
+  .hoy-box{background:#fff; border:2px solid var(--border); border-left:6px solid var(--yellow); border-radius:14px; padding:16px 18px 12px; margin:0 0 22px;}
+  .hoy-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;}
+  .hoy-head b{font-size:17px; color:var(--brand); font-weight:800; letter-spacing:.02em;}
+  .hoy-head span{font-size:13px; color:var(--ink-2); font-weight:600; text-transform:none;}
+  .hoy-ok{font-size:15px; font-weight:700; color:var(--ink-2); padding:8px 0 10px; text-transform:none;}
+  .hoy-row{display:flex; align-items:center; gap:12px; border-top:1.5px solid var(--border); padding:10px 2px; cursor:pointer;}
+  .hoy-row:hover{background:#f6f7fb;}
+  .hoy-chip{font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:5px; white-space:nowrap; letter-spacing:.02em; text-transform:uppercase;}
+  .hoy-chip.r1{background:#FDE3EA; color:#B0003A;}
+  .hoy-chip.r2{background:#FFF1B8; color:#5C4A00;}
+  .hoy-chip.r3{background:#E6EBFF; color:var(--brand);}
+  .hoy-chip.r4{background:#E6EBFF; color:var(--brand);}
+  .hoy-chip.r5{background:#E6EBFF; color:var(--brand);}
+  .hoy-chip.r6{background:var(--neutral-bg); color:var(--ink-2); border:1px solid var(--border-strong);}
+  .hoy-main{flex:1; min-width:0;}
+  .hoy-main b{display:block; font-size:13.5px; color:var(--ink); font-weight:800;}
+  .hoy-main span{display:block; font-size:12px; color:var(--ink-2); font-weight:600; text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hoy-extra{font-size:11px; color:var(--ink-2); font-weight:700; text-transform:none; white-space:nowrap;}
+  .hoy-act{background:var(--yellow); color:var(--brand); border:none; font-family:inherit; font-weight:800; font-size:12px; padding:8px 16px; border-radius:20px; cursor:pointer; text-transform:uppercase; white-space:nowrap;}
+  .hoy-more{display:block; width:100%; background:none; border:none; border-top:1.5px solid var(--border); font-family:inherit; font-weight:800; font-size:12px; color:var(--brand); padding:10px 0 4px; cursor:pointer; text-transform:uppercase;}
+  .hoy-det{margin:0 0 20px;}
+  .hoy-det > summary{cursor:pointer; font-weight:800; font-size:12.5px; color:var(--brand); padding:8px 2px; letter-spacing:.03em; text-transform:uppercase;}
+  @media (max-width:760px){
+    .hoy-row{flex-wrap:wrap; gap:6px 10px;}
+    .hoy-main{flex-basis:100%; order:3;}
+    .hoy-act{margin-left:auto;}
+  }
   #v2-filtros-btn{white-space:nowrap;}
   #topbar-filtros select.filter{display:none;}
   #topbar-filtros.show-filtros select.filter{display:block;}
@@ -890,7 +918,7 @@
         </select>
         <div id="origen-nota" style="display:none; margin-top:6px; font-size:11.5px; font-weight:700; color:var(--brand); text-transform:none; line-height:1.4;">&#9432; Este proyecto irá al módulo Cotizaciones como &ldquo;Por cotizar&rdquo;. Si ya está aprobado o va directo al taller, elige &ldquo;Directo&rdquo;.</div>
       </div>
-      <div class="field">
+      <div class="field mas-det">
         <label>Canal</label>
         <select id="f-canal">
           <option value="whatsapp">WhatsApp</option>
@@ -910,7 +938,7 @@
         <label>Subcategoría (opcional)</label>
         <select id="f-subcategoria"></select>
       </div>
-      <div class="field">
+      <div class="field mas-det">
         <label>Prioridad</label>
         <select id="f-prioridad">
           <option value="">Sin prioridad</option>
@@ -922,19 +950,20 @@
     </div>
     <div class="field"><label>Cliente</label><input id="f-cliente" list="clientes-list" placeholder="Nombre del cliente o empresa"><datalist id="clientes-list"></datalist></div>
     <div class="field"><label>Nombre del proyecto</label><textarea id="f-descripcion" placeholder="Titulo corto, ej: Rotulacion de cristales"></textarea></div>
-    <div class="field"><label>Descripcion</label><textarea id="f-notas" placeholder="Detalles, medidas, especificaciones"></textarea></div>
+    <div class="field mas-det"><label>Descripcion</label><textarea id="f-notas" placeholder="Detalles, medidas, especificaciones"></textarea></div>
     <div class="field"><label>Monto del proyecto ($)</label><input type="text" inputmode="decimal" id="f-monto" placeholder="0.00" oninput="maskMontoInput(this); renderAbonosModal();" style="text-transform:none;"></div>
     <div class="grid2">
       <div id="field-fecha-recepcion-home" style="display:none;"></div>
-      <div class="field" id="field-fecha-recepcion"><label id="lbl-fecha-recepcion">Fecha de recepcion</label><input type="date" id="f-fecha" style="text-transform:none;"></div>
+      <div class="field mas-det" id="field-fecha-recepcion"><label id="lbl-fecha-recepcion">Fecha de recepcion</label><input type="date" id="f-fecha" style="text-transform:none;"></div>
       <div class="field" id="field-fecha-envio" style="display:none;"><label>Fecha de envio</label><input type="date" id="f-fecha-envio" style="text-transform:none;"></div>
       <div class="field" id="field-limite-line"><label>Fecha limite</label><input type="date" id="f-limite" style="text-transform:none;"></div>
     </div>
+    <button type="button" class="btn-ghost" id="btn-mas-det" style="display:none; width:100%; margin:0 0 12px; font-weight:800;" onclick="modalToggleDetalles()"></button>
     <div id="aviso-op-controla" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; background:var(--cyan-bg); color:var(--brand); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:11.5px; font-weight:700; line-height:1.4; text-transform:none;">
       <span style="flex:1; min-width:180px;">Este proyecto se controla desde su ORDEN DE PRODUCCIÓN: estado, fecha de entrega, facturación, cierre y pausa.</span>
       <button type="button" class="btn-primary" style="margin:0;" onclick="openOrdenProduccion()">ABRIR OP</button>
     </div>
-    <div class="grid2" id="field-fecha-entrega-row">
+    <div class="grid2 mas-det" id="field-fecha-entrega-row">
       <div class="field"><label>Fecha de Entrega</label><input type="date" id="f-fecha-entrega" style="text-transform:none;" onchange="avisoFechaEntregaModal(this.value)"></div>
       <div class="field" id="field-btn-cerrar" style="display:flex; align-items:flex-end;"><button type="button" class="btn-primary" id="btn-cerrar-proyecto" style="width:100%;" onclick="cerrarProyectoDesdeModal()">CERRAR</button></div>
     </div>
@@ -1277,7 +1306,7 @@ const CATEGORIAS_BASE = ['Letreros','Impresión','Rotulación','Señalización',
 const SUBCATEGORIAS = {
   'Letreros': ['Letras corpóreas','Letreros en acrílico','Sintra / PVC','Vinil','Rótulos de fachada','Habladores y exhibidores'],
   'Impresión': ['Offset (talonarios, tarjetas, volantes)','Digital','Gran formato (lonas, banners)','Stickers y etiquetas'],
-  'Rotulación': ['Vehículos','Vidrios','Paredes'],
+  'Rotulación': ['Vehículos','Cristales','Paredes'],
   'Señalización': ['Interior','Exterior','Seguridad / evacuación','Placas'],
   'Servicios': ['Corte láser','Corte de vinil','Diseño gráfico','Instalación'],
   'Personalización': ['Sellos','Material promocional']
@@ -1853,7 +1882,7 @@ function editarMetas(){
   saveMetas();
   renderResumen();
 }
-const MIGRACION_VERSION = 2;
+const MIGRACION_VERSION = 3;
 // La limpieza de datos viejos corre UNA sola vez (se recuerda la version en el almacenamiento), no en cada carga.
 async function migrarUnaVez(){
   asegurarTiposOP();
@@ -1937,6 +1966,7 @@ function migrarNombresDeEstado(){
     }
     if(it.pendientePago){ if(it.estado==='Entregado') it.estado = ESTADO_PENDIENTE_PAGO; delete it.pendientePago; cambiado = true; }   // la casilla aparte ya no existe: el estado es la unica fuente
     // 'Letras corpóreas' ahora es una subcategoría de Letreros
+    if(it.subcategoria === 'Vidrios'){ it.subcategoria = 'Cristales'; cambiado = true; }
     if(it.categoria && it.categoria.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()==='letras corporeas'){ it.categoria = 'Letreros'; it.subcategoria = 'Letras corpóreas'; cambiado = true; }
     if('categoriaAnterior' in it){ delete it.categoriaAnterior; cambiado = true; }
     if(it.adjuntos){ delete it.adjuntos; cambiado = true; }
@@ -3497,8 +3527,20 @@ function aplicarBloqueoOP(it){
   if(bop) bop.innerHTML = '&#127981; ' + ((it && opTieneContenido(it.ordenProduccion)) ? 'ABRIR OP' : 'CREAR OP');
   const av = document.getElementById('aviso-op-controla'); if(av) av.style.display = lock ? 'flex' : 'none';
 }
+function modalSetSimple(simple, esNuevo){
+  const ov = document.getElementById('overlay'), b = document.getElementById('btn-mas-det');
+  ov.classList.toggle('modal-simple', !!simple);
+  if(b){
+    b.style.display = esNuevo ? '' : 'none';
+    b.innerHTML = simple ? '&#65291; MÁS DETALLES <span style="font-weight:600; text-transform:none;">(canal, prioridad, descripción, fecha de recepción)</span>' : '&#8722; MENOS DETALLES';
+  }
+}
+function modalToggleDetalles(){
+  modalSetSimple(!document.getElementById('overlay').classList.contains('modal-simple'), true);
+}
 function openModal(prefillId){
   editingId = prefillId || null;
+  modalSetSimple(!prefillId, !prefillId);
   refreshClientesList();
   document.getElementById('overlay').classList.add('open');
   const fieldEstado = document.getElementById('field-estado');
@@ -3910,6 +3952,7 @@ function solConvertir(id, tipo){
   view = tipo==='cotizacion' ? 'cotizaciones' : 'tablero';
   setView(view);
   openModal();
+  modalSetSimple(false, true);   // desde una solicitud se ve todo: el mensaje queda en Descripción
   const primera = s.texto.split('\n').map(x=>x.trim()).filter(Boolean)[0] || '';
   document.getElementById('f-cliente').value = s.nombre || '';
   document.getElementById('f-descripcion').value = primera.slice(0,70);
@@ -4150,7 +4193,86 @@ function v2InicioHtml(){
       <button class="v2-card-go" onclick="event.stopPropagation(); setView('${p.v}')">Abrir &rarr;</button>
     </div>`;
   }).join('');
-  return `<div class="v2-h">EL RECORRIDO DE UN TRABAJO</div><div class="v2-flujo">${cards}</div><div class="v2-h">QUÉ NECESITA ATENCIÓN HOY</div>`;
+  return `<div class="v2-h">EL RECORRIDO DE UN TRABAJO</div><div class="v2-flujo">${cards}</div>`;
+}
+
+// ===== HOY: una sola lista priorizada con un botón de acción por línea =====
+let hoyVerTodo = false;
+const HOY_MAX = 8;
+function hoyToggleTodo(){ hoyVerTodo = !hoyVerTodo; render(); }
+function hoyAbrir(id, ev){
+  if(ev) ev.stopPropagation();
+  const it = items.find(i=>i.id===id); if(!it) return;
+  if(controlaOP(it)) openOrdenProduccion(id); else openModal(id);
+}
+function hoyLista(activos){
+  const map = new Map();
+  const add = (it, rank, chip, detalle, accion)=>{
+    let e = map.get(it.id);
+    if(!e){ e = {it, rank, chip, detalle, accion, extras:[]}; map.set(it.id, e); }
+    else if(rank < e.rank){ e.extras.push(e.chip); e.rank=rank; e.chip=chip; e.detalle=detalle; e.accion=accion; }
+    else e.extras.push(chip);
+  };
+  const dias = f => daysSince(f);
+  activos.forEach(it=>{
+    const abre = {txt:'Abrir', fn:`hoyAbrir('${it.id}', event)`};
+    const abreOP = controlaOP(it);
+    if(isCriticalAlert(it)){
+      add(it, 1, 'Atrasado', suplidorActivo(it) ? suplidorTexto(it) : (it.fechaLimite && todayStr()>it.fechaLimite ? 'Pasó la fecha límite ('+fmtDate(it.fechaLimite)+')' : dias(it.fechaRecibido)+' días desde que entró'), abre);
+    }
+    if(getAlert(it)==='atencion'){
+      add(it, 2, 'Sin moverse', dias(it.fechaUltimoCambio)+' días sin avance',
+        puedeSeguimiento(it) ? {txt:'Registrar avance', fn:`abrirSeguimiento('${it.id}','avance',event)`} : abre);
+    }
+    if(it.tipoCliente==='corporativa' && it.facturado && !it.facturaEnviada){
+      add(it, 3, 'Factura sin enviar', (it.monto?formatMoney(it.monto)+' · ':'')+'facturada hace '+dias(it.fechaFacturado||todayStr())+' días',
+        abreOP ? {txt:'Abrir OP', fn:`hoyAbrir('${it.id}', event)`} : {txt:'Marcar enviada', fn:`toggleFacturaEnviada('${it.id}', event)`});
+    }
+    if(CERRADOS.includes(it.estado) && it.tipoCliente==='corporativa' && !it.facturado){
+      add(it, 4, 'Falta facturar', it.monto ? formatMoney(it.monto) : 'Entregado sin factura',
+        abreOP ? {txt:'Abrir OP', fn:`hoyAbrir('${it.id}', event)`} : {txt:'Marcar facturado', fn:`toggleFacturado('${it.id}', event)`});
+    }
+    if(it.estado===ESTADO_PENDIENTE_PAGO){
+      add(it, 5, 'Pendiente de pago', (it.monto?formatMoney(it.monto)+' · ':'')+'desde '+fmtDate(it.fechaPendientePago),
+        {txt:'Marcar pagado', fn:`marcarPagadoDesdeCard('${it.id}', event)`});
+    }
+    if(it.tipoCliente==='corporativa' && opDisponible(it) && !it.opNoAplica && !opTieneContenido(it.ordenProduccion)){
+      add(it, 6, 'Falta crear la OP', it.estado, {txt:'Abrir OP', fn:`openOrdenProduccion('${it.id}')`});
+    }
+    if(it.estado==='Por cotizar'){
+      add(it, 6, 'Por cotizar', dias(it.fechaRecibido)+' días en fila', abre);
+    }
+  });
+  return [...map.values()].sort((a,b)=> a.rank-b.rank || daysSince(b.it.fechaRecibido)-daysSince(a.it.fechaRecibido));
+}
+function hoyHtml(activos){
+  const lista = hoyLista(activos);
+  const nSol = (typeof solNuevas==='function') ? solNuevas().length : 0;
+  const total = lista.length + (nSol?1:0);
+  const vis = hoyVerTodo ? lista : lista.slice(0, HOY_MAX);
+  const solRow = nSol ? `
+    <div class="hoy-row" onclick="setView('solicitudes')">
+      <span class="hoy-chip r1">Solicitudes</span>
+      <div class="hoy-main"><b>${nSol} ${nSol===1?'solicitud nueva sin atender':'solicitudes nuevas sin atender'}</b><span>Mensajes de clientes que todavía no has revisado</span></div>
+      <button class="hoy-act" onclick="event.stopPropagation(); setView('solicitudes')">Ver solicitudes</button>
+    </div>` : '';
+  const rows = vis.map(e=>`
+    <div class="hoy-row" onclick="hoyAbrir('${e.it.id}', event)">
+      <span class="hoy-chip r${e.rank}">${e.chip}</span>
+      <div class="hoy-main"><b>${e.it.cliente}</b><span>${(e.it.descripcion||'Sin nombre de proyecto')} &middot; ${e.detalle}</span></div>
+      ${e.extras.length ? `<span class="hoy-extra">+ ${e.extras.length} más</span>` : ''}
+      <button class="hoy-act" onclick="event.stopPropagation(); ${e.accion.fn}">${e.accion.txt}</button>
+    </div>`).join('');
+  const mas = lista.length > HOY_MAX
+    ? `<button class="hoy-more" onclick="hoyToggleTodo()">${hoyVerTodo ? 'Ver menos' : 'Ver los '+lista.length+' pendientes'}</button>` : '';
+  const cuerpo = total ? (solRow + rows + mas) : `<div class="hoy-ok">&#10003; Todo al día. No hay nada que necesite tu atención ahora.</div>`;
+  return `<div class="hoy-box">
+    <div class="hoy-head"><b>HOY &middot; ${total ? total+(total===1?' COSA':' COSAS')+' QUE NECESITAN TU ATENCIÓN' : 'TODO AL DÍA'}</b><span>Lo más urgente primero. Cada línea tiene su botón.</span></div>
+    ${cuerpo}
+  </div>`;
+}
+function hoyDetalleHtml(activos){
+  return `<details class="hoy-det"><summary>Ver el detalle completo por tipo (Atascados, Atrasados, Pausados&hellip;)</summary>${renderPanorama(activos)}</details>`;
 }
 function v2ToggleFiltros(){
   const tb = document.getElementById('topbar-filtros'); tb.classList.toggle('show-filtros');
@@ -5199,7 +5321,7 @@ function render(){
       content.innerHTML = renderOrdenes(searched);
     } else if(view==='panorama'){
       subtabsHolder.innerHTML = '';
-      content.innerHTML = v2InicioHtml() + renderPanorama(active);
+      content.innerHTML = v2InicioHtml() + hoyHtml(active) + hoyDetalleHtml(active);
     } else if(view==='solicitudes'){
       subtabsHolder.innerHTML = '';
       content.innerHTML = renderSolicitudes();

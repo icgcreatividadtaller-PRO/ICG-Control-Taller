@@ -676,7 +676,7 @@
   .hoy-main{flex:1; min-width:0;}
   .hoy-main b{display:block; font-size:13.5px; color:var(--ink); font-weight:800;}
   .hoy-main span{display:block; font-size:12px; color:var(--ink-2); font-weight:600; text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .hoy-extra{font-size:11px; color:var(--ink-2); font-weight:700; text-transform:none; white-space:nowrap;}
+  .hoy-main span.hoy-also{font-size:11.5px; color:var(--magenta); font-weight:800; margin-top:2px; white-space:normal; text-transform:none;}
   .hoy-act{background:var(--yellow); color:var(--brand); border:none; font-family:inherit; font-weight:800; font-size:12px; padding:8px 16px; border-radius:20px; cursor:pointer; text-transform:uppercase; white-space:nowrap;}
   .hoy-more{display:block; width:100%; background:none; border:none; border-top:1.5px solid var(--border); font-family:inherit; font-weight:800; font-size:12px; color:var(--brand); padding:10px 0 4px; cursor:pointer; text-transform:uppercase;}
   .hoy-det{margin:0 0 20px;}
@@ -2296,7 +2296,7 @@ function applyEstadoTransition(it, nuevoEstado){
     if(CERRADOS.includes(nuevoEstado) && !CERRADOS.includes(prev)) it.fechaCerrado = todayStr();
     if(!CERRADOS.includes(nuevoEstado) && CERRADOS.includes(prev)) it.fechaCerrado = null;
     if(it.pausado){ it.pausado = false; }
-    if(CERRADOS.includes(nuevoEstado) || nuevoEstado===ESTADO_RECHAZADO) it.suplidor = null;
+    if(CERRADOS.includes(nuevoEstado) || nuevoEstado===ESTADO_RECHAZADO || nuevoEstado==='Listo para entrega') it.suplidor = null;
   }
   it.estado = nuevoEstado;
   if(nuevoEstado === ESTADO_PENDIENTE_PAGO){
@@ -2391,11 +2391,17 @@ function refreshArchivarOPDisabled(){
 }
 function renderOpSeguimiento(it){
   const box = document.getElementById('op-seguimiento'); if(!box) return;
-  if(!puedeSeguimiento(it)){ box.innerHTML = suplidorActivo(it) ? `<div class="tag" style="width:100%; text-align:center; padding:7px; font-size:11px;">&#128666; ${suplidorTexto(it)}</div>` : ''; return; }
+  if(!puedeSeguimiento(it)){
+    box.innerHTML = suplidorActivo(it)
+      ? `<div class="tag" style="background:${suplidorVencido(it)?'#FDE3EA; color:var(--magenta)':'var(--cyan-bg); color:var(--brand)'}; width:100%; text-align:center; padding:7px; font-size:11.5px; margin-bottom:8px; line-height:1.35;">&#128666; ${suplidorTexto(it)}</div>`
+        + `<div style="display:flex; gap:8px;"><button type="button" class="btn-ghost" style="flex:1;" onclick="abrirSeguimiento('${it.id}','suplidor')">&#9998; Cambiar fecha o nota</button><button type="button" class="btn-ghost" style="flex:1;" onclick="recibirDeSuplidor('${it.id}')">&#10003; Recibido del suplidor</button></div>`
+      : '';
+    return;
+  }
   const sup = suplidorActivo(it);
   box.innerHTML = (sup ? `<div class="tag" style="background:${suplidorVencido(it)?'#FDE3EA; color:var(--magenta)':'var(--cyan-bg); color:var(--brand)'}; width:100%; text-align:center; padding:7px; font-size:11.5px; margin-bottom:8px; line-height:1.35;">&#128666; ${suplidorTexto(it)}</div>` : '')
-    + `<div style="display:flex; gap:8px;"><button type="button" class="btn-ghost" style="flex:1;" onclick="abrirSeguimiento('${it.id}','avance')">&#8635; Registrar avance</button>`
-    + (sup ? `<button type="button" class="btn-ghost" style="flex:1;" onclick="recibirDeSuplidor('${it.id}')">&#10003; Recibido del suplidor</button>` : `<button type="button" class="btn-ghost" style="flex:1;" onclick="abrirSeguimiento('${it.id}','suplidor')">&#128666; Con suplidor</button>`)
+    + `<div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn-ghost" style="flex:1; min-width:150px;" onclick="abrirSeguimiento('${it.id}','avance')">&#8635; Registrar avance</button>`
+    + (sup ? `<button type="button" class="btn-ghost" style="flex:1;" onclick="abrirSeguimiento('${it.id}','suplidor')">&#9998; Cambiar fecha o nota</button><button type="button" class="btn-ghost" style="flex:1;" onclick="recibirDeSuplidor('${it.id}')">&#10003; Recibido del suplidor</button>` : `<button type="button" class="btn-ghost" style="flex:1;" onclick="abrirSeguimiento('${it.id}','suplidor')">&#128666; Con suplidor</button>`)
     + `</div>`;
 }
 // FACTURACION dentro de la OP: corporativo = Facturado + Factura enviada; counter = Pagado
@@ -4028,7 +4034,7 @@ function registrarMovimiento(it, texto){
   if(!it.historial) it.historial = [];
   it.historial.push({estado: texto, ts: new Date().toISOString()});
 }
-function suplidorActivo(it){ return !!(it && it.suplidor && it.suplidor.fecha); }
+function suplidorActivo(it){ return !!(it && it.suplidor && it.suplidor.fecha) && it.estado!=='Listo para entrega' && !CERRADOS.includes(it.estado) && it.estado!==ESTADO_RECHAZADO; }
 function suplidorVencido(it){ return suplidorActivo(it) && todayStr() > it.suplidor.fecha; }
 function puedeSeguimiento(it){
   if(it.pausado || it.archivado || it.papelera) return false;
@@ -4259,8 +4265,7 @@ function hoyHtml(activos){
   const rows = vis.map(e=>`
     <div class="hoy-row" onclick="hoyAbrir('${e.it.id}', event)">
       <span class="hoy-chip r${e.rank}">${e.chip}</span>
-      <div class="hoy-main"><b>${e.it.cliente}</b><span>${(e.it.descripcion||'Sin nombre de proyecto')} &middot; ${e.detalle}</span></div>
-      ${e.extras.length ? `<span class="hoy-extra">+ ${e.extras.length} más</span>` : ''}
+      <div class="hoy-main"><b>${e.it.cliente}</b><span>${(e.it.descripcion||'Sin nombre de proyecto')} &middot; ${e.detalle}</span>${e.extras.length ? `<span class="hoy-also">También: ${e.extras.join(' &middot; ')}</span>` : ''}</div>
       <button class="hoy-act" onclick="event.stopPropagation(); ${e.accion.fn}">${e.accion.txt}</button>
     </div>`).join('');
   const mas = lista.length > HOY_MAX

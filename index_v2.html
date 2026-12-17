@@ -659,6 +659,20 @@
   .v2-card-go{align-self:flex-start; background:var(--yellow); color:var(--brand); border:none; font-family:inherit; font-weight:800; font-size:14px; padding:11px 26px; border-radius:30px; cursor:pointer; text-transform:uppercase; letter-spacing:.03em;}
   .v2-h{font-size:13px; font-weight:800; color:var(--brand); margin:6px 0 10px; letter-spacing:.03em;}
   #overlay.modal-simple .mas-det{display:none !important;}
+  .ruta{display:flex; align-items:flex-start; margin:2px 0 6px;}
+  .ruta-p{flex:1; text-align:center; position:relative; min-width:0; padding:0 1px;}
+  .ruta-p::before{content:''; position:absolute; top:12px; left:-50%; width:100%; height:3px; background:#B7BCD0; z-index:0;}
+  .ruta-p:first-child::before{display:none;}
+  .ruta-p.done::before, .ruta-p.cur::before{background:var(--brand);}
+  .ruta-p i{position:relative; z-index:1; display:flex; align-items:center; justify-content:center; width:26px; height:26px; margin:0 auto 4px; border-radius:50%; font-style:normal; font-size:13px; font-weight:800; background:#fff; border:2.5px solid #8B91AB; color:#4A5070;}
+  .ruta-p.done i{background:var(--brand); border-color:var(--brand); color:var(--yellow);}
+  .ruta-p.cur i{background:var(--yellow); border-color:var(--brand); color:var(--brand); box-shadow:0 0 0 4px rgba(253,201,1,.35);}
+  .ruta-p span{display:block; font-size:10.5px; font-weight:700; color:#4A5070; line-height:1.15; text-transform:uppercase; letter-spacing:.01em;}
+  .ruta-p.cur span, .ruta-p.done span{color:var(--brand); font-weight:800;}
+  .ruta-hint{font-size:12px; font-weight:700; color:var(--ink-2); text-transform:none; margin:0 0 14px; padding:7px 10px; background:#F3F5FB; border-left:4px solid var(--yellow); border-radius:6px; line-height:1.35;}
+  .ruta-hint b{color:var(--brand);}
+  .ruta-pausa{color:var(--magenta); font-weight:800;}
+  @media (max-width:760px){ .ruta-p span{font-size:9.5px;} .ruta-p i{width:24px; height:24px; font-size:12px;} .ruta-p::before{top:11px;} }
   .hoy-box{background:#fff; border:2px solid var(--border); border-left:6px solid var(--yellow); border-radius:14px; padding:16px 18px 12px; margin:0 0 22px;}
   .hoy-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;}
   .hoy-head b{font-size:17px; color:var(--brand); font-weight:800; letter-spacing:.02em;}
@@ -899,6 +913,7 @@
 <div class="overlay" id="overlay">
   <div class="modal">
     <h2 id="modal-title">Nuevo proyecto</h2>
+    <div id="ruta-modal"></div>
     <div class="field">
       <label>Tipo de Cliente</label>
       <div class="oc-line" style="margin-bottom:0;">
@@ -1072,6 +1087,7 @@
   <div class="modal" style="max-width:560px;">
     <h2 id="op-modal-titulo">Orden de Producción</h2>
     <div id="op-modal-subtitulo" style="margin:-12px 0 16px; font-size:12.5px; color:var(--ink-2); font-weight:700; text-transform:none;"></div>
+    <div id="ruta-op"></div>
     <div id="op-estado-botones" style="display:flex; gap:8px; margin-bottom:16px;"></div>
     <div id="op-seguimiento" style="margin:-4px 0 16px;"></div>
     <div id="op-pausa" style="margin:-4px 0 16px;"></div>
@@ -2453,6 +2469,7 @@ function crearOPDesdeFicha(){
 }
 function opPulsar(b){ b.classList.add('pulsando'); setTimeout(()=>b.classList.remove('pulsando'),140); }
 function renderOpEstadoBotones(it){
+  try{ rutaRender('ruta-op', it); }catch(e){}
   try{ renderOpSeguimiento(it); }catch(e){}
   try{ renderOpPausa(it); }catch(e){}
   try{ renderOpFacturacion(it); }catch(e){}
@@ -3533,6 +3550,50 @@ function aplicarBloqueoOP(it){
   if(bop) bop.innerHTML = '&#127981; ' + ((it && opTieneContenido(it.ordenProduccion)) ? 'ABRIR OP' : 'CREAR OP');
   const av = document.getElementById('aviso-op-controla'); if(av) av.style.display = lock ? 'flex' : 'none';
 }
+// ===== RUTA ÚNICA DEL PROYECTO: se calcula con lo que ya existe, no guarda nada nuevo =====
+function rutaCalcular(it){
+  const corp = it.tipoCliente==='corporativa';
+  const pasos = [];
+  if(it.origen==='cotizacion') pasos.push('Cotización');
+  pasos.push('Por iniciar','Producción','Entregado', corp ? 'Facturado' : 'Pagado', 'Cerrado');
+  const cerrado = !!(it.archivado || (it.ordenProduccion && it.ordenProduccion.archivada));
+  const e = it.estado;
+  let cur, hint;
+  const conOP = (typeof controlaOP==='function') && controlaOP(it);
+  if(e===ESTADO_RECHAZADO) return {rechazado:true, pasos, cur:-1, hint:'Esta cotización no fue aprobada.'};
+  if(cerrado){ cur = pasos.length; hint = 'Proyecto <b>cerrado</b> y archivado.'; }
+  else if(e==='Por cotizar'){ cur = pasos.indexOf('Cotización'); hint = 'Falta <b>enviar la cotización</b> al cliente.'; }
+  else if(e==='Enviada'){ cur = pasos.indexOf('Cotización'); hint = 'Cotización enviada. <b>Esperando la respuesta</b> del cliente.'; }
+  else if(e==='Pendiente' || e==='Aprobado'){ cur = pasos.indexOf('Por iniciar'); hint = 'Aprobado. Falta <b>empezar el trabajo</b>' + (conOP ? '.' : '.'); }
+  else if(!CERRADOS.includes(e)){
+    cur = pasos.indexOf('Producción');
+    hint = e==='Listo para entrega'
+      ? 'Listo para entrega. Siguiente: <b>llenar la fecha de entrega</b>' + (conOP ? ' en la OP.' : '.')
+      : 'En producción. Siguiente: marcarlo <b>Listo para entrega</b> y poner la fecha de entrega.';
+  } else {
+    // ya entregado: lo que falta es cobrar / facturar y cerrar
+    if(corp){
+      if(!it.facturado){ cur = pasos.indexOf('Facturado'); hint = 'Entregado. Falta marcar <b>FACTURADO</b>' + (conOP ? ' en la OP.' : '.'); }
+      else if(!it.facturaEnviada){ cur = pasos.indexOf('Facturado'); hint = 'Factura hecha. Falta marcar <b>FACTURA ENVIADA</b> al cliente.'; }
+      else { cur = pasos.indexOf('Cerrado'); hint = 'Todo listo. Ya puedes <b>' + (conOP ? 'CERRAR ESTA OP' : 'archivar el proyecto') + '</b>.'; }
+    } else {
+      if(!it.pagoContado){ cur = pasos.indexOf('Pagado'); hint = 'Entregado. Falta marcar <b>PAGADO</b>' + (conOP ? ' en la OP.' : '.'); }
+      else { cur = pasos.indexOf('Cerrado'); hint = 'Todo listo. Ya puedes <b>' + (conOP ? 'CERRAR ESTA OP' : 'archivar el proyecto') + '</b>.'; }
+    }
+  }
+  return {pasos, cur, hint, pausado:!!it.pausado};
+}
+function rutaRender(boxId, it){
+  const box = document.getElementById(boxId); if(!box) return;
+  if(!it){ box.innerHTML = ''; return; }
+  let r; try{ r = rutaCalcular(it); }catch(e){ box.innerHTML = ''; return; }
+  if(r.rechazado){ box.innerHTML = `<div class="ruta-hint" style="border-left-color:var(--magenta);"><b style="color:var(--magenta);">NO APROBADA.</b> ${r.hint}</div>`; return; }
+  const html = r.pasos.map((p,i)=>{
+    const cls = i < r.cur ? 'done' : (i===r.cur ? 'cur' : '');
+    return `<div class="ruta-p ${cls}"><i>${i < r.cur ? '&#10003;' : (i+1)}</i><span>${p}</span></div>`;
+  }).join('');
+  box.innerHTML = `<div class="ruta">${html}</div><div class="ruta-hint">${r.pausado ? '<span class="ruta-pausa">&#10074;&#10074; PAUSADO. </span>' : ''}${r.hint}</div>`;
+}
 function modalSetSimple(simple, esNuevo){
   const ov = document.getElementById('overlay'), b = document.getElementById('btn-mas-det');
   ov.classList.toggle('modal-simple', !!simple);
@@ -3597,6 +3658,7 @@ function openModal(prefillId){
     }).join('');
     toggleFechaPagoVisible();
     aplicarBloqueoOP(it);
+    rutaRender('ruta-modal', it);
     fieldEstado.style.display = 'block';
     btnDelete.style.display = 'block';
     document.getElementById('btn-duplicar').style.display = 'block';
@@ -3636,6 +3698,7 @@ function openModal(prefillId){
     catSel.value = 'Offset';
     buildCategoriaSelect(''); buildSubcategoriaSelect('', '');
     aplicarBloqueoOP(null);
+    rutaRender('ruta-modal', null);
     fieldEstado.style.display = 'none';
     btnDelete.style.display = 'none';
     document.getElementById('btn-duplicar').style.display = 'none';

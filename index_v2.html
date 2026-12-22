@@ -3007,7 +3007,7 @@ function opTableroCardHtml(it){
   const alerta = isCriticalAlert(it) ? '<span class="op-t-falta">&#9888; ATRASADO</span>' : (getAlert(it)==='atencion' ? '<span class="op-t-falta" style="color:#8A6A00;">ESTANCADO</span>' : '');
   let falta = '';
   if(tieneOP && CERRADOS.includes(it.estado)){
-    const f = faltantesCierre(it, opProgress(op));
+    const f = faltantesCierre(it, progresoDeOP(op));
     if(it.tipoCliente==='counter'){ if(!it.pagoContado) falta = 'Falta cobrar'; }
     else if(!it.facturado) falta = 'Falta facturar';
     else if(!it.facturaEnviada) falta = 'Falta enviar la factura';

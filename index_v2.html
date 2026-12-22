@@ -3011,7 +3011,8 @@ function opTableroCardHtml(it){
     if(it.tipoCliente==='counter'){ if(!it.pagoContado) falta = 'Falta cobrar'; }
     else if(!it.facturado) falta = 'Falta facturar';
     else if(!it.facturaEnviada) falta = 'Falta enviar la factura';
-    else if(f.length) falta = 'Falta completar procesos';
+    else if(!progresoDeOP(op).completo) falta = 'Falta completar procesos';
+    else if(f.length) falta = 'Falta la fecha de entrega';
     else falta = 'Lista para CERRAR';
   }
   return `
